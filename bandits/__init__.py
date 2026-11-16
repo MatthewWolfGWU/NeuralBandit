@@ -2,9 +2,13 @@
 
 from .base import Bandit
 from .nb1 import NeuralBandit1
+from .nb2 import NeuralBandit2
+from .nb3 import NeuralBandit3
 
 REGISTRY = {
     "nb1": NeuralBandit1,
+    "nb2": NeuralBandit2,
+    "nb3": NeuralBandit3,
 }
 
 

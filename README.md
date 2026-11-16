@@ -40,7 +40,19 @@ The build is deterministic and takes about 3 seconds. Encoding choices are liste
 ```bash
 python run.py --config configs/nb1_c25_lr0.1.yaml --seed 0              # full 2.5M steps (~1 min)
 python run.py --config configs/nb1_c25_lr0.1.yaml --seed 0 --horizon 100000
+python run.py --config configs/nb2.yaml --seed 0                        # ~4 min
+python run.py --config configs/nb3.yaml --seed 0                        # ~4 min
 ```
+
+Configs ending in `_iwtrue` use the paper's literal 1/P importance weighting. The plain configs
+are the reproduction baseline without it; see `docs/assumptions.md` A5. Set
+`OMP_NUM_THREADS=1` when running several seeds in parallel.
+
+| Algorithm | µs/step | 2.5M-step run |
+|---|---|---|
+| NB1 (C=25) | ~25 | ~1 min |
+| NB2 (15 models) | ~89 | ~4 min |
+| NB3 (15 models) | ~94 | ~4 min |
 
 This writes `results/<name>/<seed>.csv` (metrics) and `results/<name>/<seed>.json`
 (resolved config, git commit, offset, summary).

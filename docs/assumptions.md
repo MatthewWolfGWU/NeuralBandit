@@ -41,6 +41,18 @@ Do not change these silently; flag any change in the commit message and here.
 | A3 | Only the played arm k̃ is updated, with its step scaled by 1/P(k̃). | CLAUDE.md: use the algorithm box, not Eq. (1). |
 | A4 | When scores tie, argmax picks the lowest arm index. | Ties don't happen in practice with random init. |
 
+### EXP3, NB2 and NB3 (`bandits/exp3.py`, `committee.py`, `nb2.py`, `nb3.py`)
+
+| # | Assumption | Rationale |
+|---|---|---|
+| C1 | When importance weighting is on, each model's step uses **its own** ε-greedy probability P_m(k̃) of the played arm (`iw_prob: model`). The ablation `iw_prob: mixture` uses the committee's probability of k̃ for all models. | CLAUDE.md ambiguity 1. |
+| C2 | The 15 models are `itertools.product(hidden, lr)`: model 0 is (C=1, λ=0.01), model 1 is (C=1, λ=0.1), …, model 14 is (C=100, λ=1). | Fixed order, so the logged `exp3_w_i` columns can be interpreted. |
+| C3 | NB2: the sampled model picks the arm with its own ε-greedy rule (γ = 0.005). EXP3 is updated for that model with the bandit reward. | Algorithm 2. |
+| C4 | NB3: one model is drawn per arm from that arm's EXP3. ε-greedy runs over the resulting scores. **Only the played arm's EXP3** is updated, for the model sampled for that arm. The other arms' EXP3s get no feedback. | Algorithm 3 says "update each EXP3", but only the played arm's sampled model affected an observed reward. This matches CLAUDE.md. |
+| C5 | The `prob` returned by `select()` is the true marginal probability of the arm for NB2 (Σ_m P(m)·P_m(k)). For NB3 it is P(arm \| sampled models). It only matters for `iw_prob: mixture`. | NB3's marginal over 15^7 model draws is too expensive to compute exactly. |
+| C6 | EXP3 runs in log-space and is re-centred after every update. The logged `exp3_w_*` values are normalized weights w/Σw, row-major (arm, model) for NB3. | Avoids overflow. |
+| C7 | One RNG per run drives both weight init and all sampling, seeded from `SeedSequence(seed)`, separately from the stream-offset RNG. | Determinism. |
+
 ### A5 (decided 2026-11-16): reproduction baseline uses `importance_weighting: false`; the literal 1/P version is kept as a variant
 
 With γ = 0.005, an exploration update is scaled by 1/P = K/γ = 1400. On Covertype, NB1 with

@@ -10,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 
 from .base import Bandit, epsilon_greedy_probs, iw_scale_fn
+from .exp3 import sample_one
 from .mlp_bank import MLPBank
 
 
@@ -40,7 +41,7 @@ class NeuralBandit1(Bandit):
 
     def select(self, x):
         p = self.probs(x)
-        arm = int(self.rng.choice(self.n_arms, p=p))
+        arm = sample_one(p, self.rng)
         return arm, float(p[arm])
 
     def update(self, x, arm, reward, prob):
