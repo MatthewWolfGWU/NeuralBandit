@@ -29,6 +29,12 @@ This downloads UCI Covertype to `data/raw/` and verifies its sha256. It then wri
 The build is deterministic and takes about 3 seconds. Encoding choices are listed in
 [`docs/assumptions.md`](docs/assumptions.md).
 
+## Stream and metrics
+
+- `env/stream.py`: `Stream(X, y, horizon, offset, drift_every)` serves the shuffled data in a loop, starting at `offset`. With drift enabled it rotates labels every `drift_every` steps.
+- `env/metrics.py`: `Metrics.record(reward)` is called once per step. It writes the logged columns every 1,000 steps: step, cumulative reward, both regrets, 10k rolling accuracy, last-100k accuracy, and extras such as EXP3 weights.
+- `recovery_times(...)` computes drift recovery time.
+
 ## Tests
 
 ```bash
