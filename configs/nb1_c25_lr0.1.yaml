@@ -7,7 +7,7 @@ params:
   gamma: 0.005
   init_scale: 0.5        # weights ~ U(-0.5, 0.5)
   bias: false            # paper: N = dim(X)*C + C connections
-  importance_weighting: true
+  importance_weighting: false  # reproduction baseline; see docs/assumptions.md A5
 env:
   horizon: 2500000
   drift_every: null

@@ -41,7 +41,7 @@ Do not change these silently; flag any change in the commit message and here.
 | A3 | Only the played arm k̃ is updated, with its step scaled by 1/P(k̃). | CLAUDE.md: use the algorithm box, not Eq. (1). |
 | A4 | When scores tie, argmax picks the lowest arm index. | Ties don't happen in practice with random init. |
 
-### OPEN ISSUE (2026-11-16): the literal importance weighting makes NB1 collapse
+### A5 (decided 2026-11-16): reproduction baseline uses `importance_weighting: false`; the literal 1/P version is kept as a variant
 
 With γ = 0.005, an exploration update is scaled by 1/P = K/γ = 1400. On Covertype, NB1 with
 C=25 over 200k steps (seed 0), accuracy over the last 50k steps:
@@ -56,5 +56,13 @@ The cause is saturation. One 1400× step pins a non-greedy arm's sigmoid output 
 reward was 1. Its gradient out·(1 − out) then vanishes and the arm never recovers. Swapping δ for a
 cross-entropy-style (out − r) does not help either (0.13–0.45, oscillation). The implementation
 passes a finite-difference gradient check and the Theorem-1 unbiasedness test, so this looks
-like a property of the specified algorithm, not a bug. The reproduction default is still `importance_weighting: true` until a decision is made.
+like a property of the specified algorithm, not a bug.
+
+**Decision:** run both.
+- The working reproduction baseline for NB1/NB2/NB3, and the "original" side of the ++
+  comparisons, uses `importance_weighting: false`.
+- The literal 1/P variant (`*_iwtrue` configs) is run and reported as a faithful-reproduction
+  finding.
+- Experiment 4 (IW ablation) covers true / false / clipped.
+- This deviates from CLAUDE.md's reproduction spec. Say so explicitly in the paper.
 
