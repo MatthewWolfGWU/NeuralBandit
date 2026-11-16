@@ -32,4 +32,29 @@ Do not change these silently; flag any change in the commit message and here.
 
 ## Algorithms
 
-(Defaults 1–3 from CLAUDE.md go here as they are implemented: IW probability in NB2/NB3, horizon, baseline hyperparameters.)
+### NeuralBandit1 (`bandits/nb1.py`, `bandits/mlp_bank.py`)
+
+| # | Assumption | Rationale |
+|---|---|---|
+| A1 | No bias terms by default (`bias: false`). | The paper counts N = dim(X)·C + C connections per network. One-hot input groups always contain a 1, so the first layer still has an implicit bias. |
+| A2 | The loss is 0.5·(out − r)². δ includes the sigmoid derivative out·(1 − out). | "Quadratic error function and a sigmoid activation function." |
+| A3 | Only the played arm k̃ is updated, with its step scaled by 1/P(k̃). | CLAUDE.md: use the algorithm box, not Eq. (1). |
+| A4 | When scores tie, argmax picks the lowest arm index. | Ties don't happen in practice with random init. |
+
+### OPEN ISSUE (2026-11-16): the literal importance weighting makes NB1 collapse
+
+With γ = 0.005, an exploration update is scaled by 1/P = K/γ = 1400. On Covertype, NB1 with
+C=25 over 200k steps (seed 0), accuracy over the last 50k steps:
+
+| λ | IW = true (paper) | IW = false | IW clipped at 10 | IW clipped at 100 |
+|---|---|---|---|---|
+| 0.01 | 0.363 | 0.683 | 0.684 | 0.681 |
+| 0.1  | 0.363 | 0.712 | 0.709 | 0.421 |
+| 1.0  | 0.388 | 0.746 | 0.746 | 0.127 |
+
+The cause is saturation. One 1400× step pins a non-greedy arm's sigmoid output at about 0, or at about 1 if the
+reward was 1. Its gradient out·(1 − out) then vanishes and the arm never recovers. Swapping δ for a
+cross-entropy-style (out − r) does not help either (0.13–0.45, oscillation). The implementation
+passes a finite-difference gradient check and the Theorem-1 unbiasedness test, so this looks
+like a property of the specified algorithm, not a bug. The reproduction default is still `importance_weighting: true` until a decision is made.
+

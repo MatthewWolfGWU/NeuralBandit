@@ -35,6 +35,16 @@ The build is deterministic and takes about 3 seconds. Encoding choices are liste
 - `env/metrics.py`: `Metrics.record(reward)` is called once per step. It writes the logged columns every 1,000 steps: step, cumulative reward, both regrets, 10k rolling accuracy, last-100k accuracy, and extras such as EXP3 weights.
 - `recovery_times(...)` computes drift recovery time.
 
+## Running
+
+```bash
+python run.py --config configs/nb1_c25_lr0.1.yaml --seed 0              # full 2.5M steps (~1 min)
+python run.py --config configs/nb1_c25_lr0.1.yaml --seed 0 --horizon 100000
+```
+
+This writes `results/<name>/<seed>.csv` (metrics) and `results/<name>/<seed>.json`
+(resolved config, git commit, offset, summary).
+
 ## Tests
 
 ```bash
