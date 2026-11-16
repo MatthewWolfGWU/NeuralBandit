@@ -53,6 +53,28 @@ Do not change these silently; flag any change in the commit message and here.
 | C6 | EXP3 runs in log-space and is re-centred after every update. The logged `exp3_w_*` values are normalized weights w/Σw, row-major (arm, model) for NB3. | Avoids overflow. |
 | C7 | One RNG per run drives both weight init and all sampling, seeded from `SeedSequence(seed)`, separately from the stream-offset RNG. | Determinism. |
 
+### Finding (2026-11-16): NB3's per-arm EXP3 favours models that inflate their arm's score
+
+Under C4, arm k's EXP3 receives reward 1 only when arm k is played **and** is correct. Plays
+that come out wrong count as reward 0, which leaves the weights unchanged, so false positives
+are never penalized. The EXP3 therefore maximizes the true-positive rate (play rate ×
+precision), not the quality of the model's predictions.
+
+Diagnostic (nb3.yaml, seed 0, 500k steps; counts over the last 200k steps; quality measured on
+the next 20k contexts with frozen weights):
+
+| Arm | Class freq | EXP3 favourite (weight) | Its mean score / Brier | Best-Brier model | Its mean score / Brier | False-pos rate, fav vs best |
+|---|---|---|---|---|---|---|
+| 0 | 0.365 | C1/λ0.01 (1.00) | 0.61 / 0.260 | C100/λ1 | 0.37 / 0.132 | 0.145 vs 0.060 |
+| 1 | 0.488 | C1/λ0.01 (1.00) | 0.65 / 0.231 | C100/λ1 | 0.54 / 0.150 | 0.156 vs 0.069 |
+| 2 | 0.062 | C5/λ0.01 (0.42) | 0.51 / 0.255 | C100/λ1 | 0.05 / 0.023 | 0.043 vs 0.015 |
+
+- Spearman ρ between an arm's EXP3 weights and its models' true-positive rates: +0.97, +0.65 and +0.57 for arms 0–2.
+- ρ against quality (−Brier) is only −0.08 on average over all arms.
+- Rare arms (3–6) are almost never played, so their EXP3s get almost no signal and stay near-uniform.
+- Effect: NB3 reaches 68.2% (last 200k steps). The best single model in the same committee scores 75.6% as a standalone greedy classifier.
+- This is a property of Algorithm 3 as specified (one EXP3 per arm, bandit feedback only), not an implementation bug. It is a likely explanation for NB3 < NB2 and is relevant to H3.
+
 ### A5 (decided 2026-11-16): reproduction baseline uses `importance_weighting: false`; the literal 1/P version is kept as a variant
 
 With γ = 0.005, an exploration update is scaled by 1/P = K/γ = 1400. On Covertype, NB1 with
