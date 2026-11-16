@@ -4,11 +4,17 @@ from .base import Bandit
 from .nb1 import NeuralBandit1
 from .nb2 import NeuralBandit2
 from .nb3 import NeuralBandit3
+from .linucb import LinUCB
+from .lints import LinTS
+from .banditron import Banditron
 
 REGISTRY = {
     "nb1": NeuralBandit1,
     "nb2": NeuralBandit2,
     "nb3": NeuralBandit3,
+    "linucb": LinUCB,
+    "lints": LinTS,
+    "banditron": Banditron,
 }
 
 

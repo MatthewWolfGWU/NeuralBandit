@@ -75,6 +75,17 @@ the next 20k contexts with frozen weights):
 - Effect: NB3 reaches 68.2% (last 200k steps). The best single model in the same committee scores 75.6% as a standalone greedy classifier.
 - This is a property of Algorithm 3 as specified (one EXP3 per arm, bandit feedback only), not an implementation bug. It is a likely explanation for NB3 < NB2 and is relevant to H3.
 
+### Linear baselines (`bandits/linucb.py`, `lints.py`, `banditron.py`, `linear.py`)
+
+| # | Assumption | Rationale |
+|---|---|---|
+| L1 | LinUCB and linear TS use **disjoint** per-arm ridge models, with A = I prior, on the same 94 binary features. A⁻¹ is updated by Sherman–Morrison and re-inverted exactly every 50k updates per arm. | Li et al. (2010), Alg. 1. A test checks SM against the exact inverse. |
+| L2 | LinUCB α = 1 + √(ln(2/δ)/2) with δ = 0.05, so **α = 2.358**. | The formula from Li et al. (2010). The Allesiardo paper gives no value. |
+| L3 | **Deviation:** linear TS uses **v = 0.5**, not the theoretical v = R√(24/ε·d·ln(1/δ)) = 315 (R=1, d=94, ε=1/ln T, δ=0.05). With v = 315, 200k steps reach 14.6%, i.e. random play. v = 0.5 = R, because [0,1] rewards are ½-sub-Gaussian; the analysis's inflation factor is dropped. It was not tuned on this data. At 200k steps, v ∈ {0.25, 1} gives 71.6% / 70.8%, so results are insensitive. `v: theory` is still available. | CLAUDE.md asks for standard values from the original paper, but that paper's theoretical v cannot work here. |
+| L4 | Linear TS samples x·μ̃_k ~ N(x·θ_k, v²·xᵀA_k⁻¹x) directly, one scalar per arm. | Exactly the same distribution as sampling μ̃_k and taking the dot product, and much cheaper. |
+| L5 | Banditron uses γ = 0.005. W starts at zero. Ties in argmax are broken at random, in LinUCB and linear TS too. | "γ = 0.005" in Allesiardo et al. Sec. 5 applies to all of its runs. With zero init everything ties at the start. |
+| L6 | `prob` is 1.0 for LinUCB and NaN for linear TS. Neither uses it. | Linear TS's marginal probability has no closed form. |
+
 ### A5 (decided 2026-11-16): reproduction baseline uses `importance_weighting: false`; the literal 1/P version is kept as a variant
 
 With γ = 0.005, an exploration update is scaled by 1/P = K/γ = 1400. On Covertype, NB1 with

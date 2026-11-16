@@ -53,6 +53,10 @@ are the reproduction baseline without it; see `docs/assumptions.md` A5. Set
 | NB1 (C=25) | ~25 | ~1 min |
 | NB2 (15 models) | ~89 | ~4 min |
 | NB3 (15 models) | ~94 | ~4 min |
+| LinUCB / linear TS | ~32 | ~80 s |
+| Banditron | ~11 | ~30 s |
+
+Configs for the baselines: `configs/linucb.yaml`, `configs/lints.yaml`, `configs/banditron.yaml`.
 
 This writes `results/<name>/<seed>.csv` (metrics) and `results/<name>/<seed>.json`
 (resolved config, git commit, offset, summary).
