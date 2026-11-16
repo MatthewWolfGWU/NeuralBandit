@@ -111,3 +111,25 @@ like a property of the specified algorithm, not a bug.
 - Experiment 4 (IW ablation) covers true / false / clipped.
 - This deviates from CLAUDE.md's reproduction spec. Say so explicitly in the paper.
 
+## NeuralBandit++ (`bandits/nbpp.py`)
+
+The `net:` block in a config switches the bank from `MLPBank` to `PPBank`. With every toggle
+at its default (sgd, no schedule, no norm, no dropout, sigmoid), `PPBank` reproduces
+`MLPBank` exactly. A test checks this, and on real data both give 71.4% at 200k steps.
+
+| # | Assumption | Rationale |
+|---|---|---|
+| P1 | Implemented in NumPy with hand-written backprop, not PyTorch. A finite-difference test checks every activation × norm × bias combination. | At batch size 1, PyTorch's per-call overhead would make each run roughly 10–40 minutes. |
+| P2 | Optimizer state is per network. Only the played arm's networks step, and Adam's bias correction uses that arm's own step count. | Equivalent to one optimizer per network, where networks with no gradient skip the step. |
+| P3 | Adam is **dense** over the played arm's parameters (`adam_mode: dense`). Inactive input columns keep decaying their moments and moving. `lazy` (LazyAdam/SparseAdam-style) is available, but it only saved ~20% and was not more accurate (NB2++ at 200k: 73.7% vs 74.8%). | Exact Adam is the default. |
+| P4 | Weight decay applies to W1 and W2 only, not to biases or LayerNorm gain/shift. `adam` couples L2 into the gradient; `adamw` decouples it; `sgd` uses L2. | Standard practice. |
+| P5 | LayerNorm normalizes each network's pre-activations over **its own** hidden units, with a learned per-unit gain and shift. It is skipped (identity) for hidden size 1, where it would output a constant. | Per-network normalization. C = 1 is degenerate. |
+| P6 | Dropout uses inverted dropout on hidden activations, during the update's training-mode forward pass only. Arm selection uses eval mode (no dropout). | Standard. MC-dropout exploration is a stretch goal. |
+| P7 | GELU uses the tanh approximation. The output layer stays sigmoid with squared-error loss for every variant. | NumPy has no erf. Keeping the loss fixed isolates the effect of the toggles. |
+| P8 | Learning-rate schedules run on the **global** update count t. cosine: lr·½(1 + cos(π·t/T)), reaching 0 at T = `schedule_horizon`. inverse_sqrt: lr/√(1 + t/τ), with τ = 10k. | Global time is what matters for drift. Cosine's LR reaches 0 by the end of the run, so it cannot adapt to late drifts. Report this. |
+| P9 | The importance weight scales the loss, i.e. the gradient. Adam's first step is invariant to it, which a test checks. | This is the interaction experiment 4 studies. On real data, NB1 with Adam (lr 1e-3) and full 1/P reaches 69.8% at 200k steps, instead of collapsing to 36% as SGD does. |
+| P10 | **Provisional "full ++" composition** (`configs/nb{1,2,3}pp.yaml`): AdamW (wd 0.01), inverse_sqrt schedule, LayerNorm, dropout 0.1, GELU, IW clipped at 10. Committees use C ∈ {1,5,25,50,100} × lr ∈ {1e-4, 3e-4, 1e-3}. NB1++ uses C = 25, lr = 1e-3. | Every toggle is on, so the leave-one-out ablations can remove one at a time. Not tuned. |
+
+Cost per 2.5M-step run, single process: NB1++ ~4 min, NB2++/NB3++ ~13.5 min (322–329 µs/step).
+About 45% of the committee step is dense Adam over W1.
+

@@ -15,7 +15,7 @@ import numpy as np
 
 from .base import Bandit, iw_scale_fn
 from .exp3 import Exp3
-from .mlp_bank import MLPBank
+from .nbpp import make_bank
 
 
 def model_grid(hidden, lr) -> tuple[list[int], list[float]]:
@@ -44,6 +44,7 @@ class Committee(Bandit):
         importance_weighting: bool | str = True,
         iw_clip: float = 10.0,
         iw_prob: str = "model",
+        net: dict | None = None,
     ):
         if iw_prob not in ("model", "mixture"):
             raise ValueError("iw_prob must be 'model' or 'mixture'")
@@ -52,7 +53,7 @@ class Committee(Bandit):
         self.gamma = gamma
         self.hidden_sizes, self.lrs = model_grid(hidden, lr)
         self.M = len(self.hidden_sizes)
-        self.bank = MLPBank(n_features, n_arms, self.hidden_sizes, self.lrs, rng, init_scale, bias)
+        self.bank = make_bank(n_features, n_arms, self.hidden_sizes, self.lrs, rng, init_scale, bias, net)
         self.exp3 = Exp3(self.M, gamma_model, self.exp3_instances(n_arms))
         self.iw_scale = iw_scale_fn(importance_weighting, iw_clip)
         self.iw_prob = iw_prob

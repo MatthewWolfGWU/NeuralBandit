@@ -56,6 +56,13 @@ are the reproduction baseline without it; see `docs/assumptions.md` A5. Set
 | LinUCB / linear TS | ~32 | ~80 s |
 | Banditron | ~11 | ~30 s |
 
+| NB1++ (full) | ~94 | ~4 min |
+| NB2++ / NB3++ (full) | ~325 | ~13.5 min |
+
+NeuralBandit++ configs: `configs/nb1pp.yaml`, `nb2pp.yaml`, `nb3pp.yaml`. The `params.net` block
+holds the toggles (optimizer, weight_decay, lr_schedule, norm, dropout, activation);
+`importance_weighting` sits next to it. Ablations flip one key.
+
 Configs for the baselines: `configs/linucb.yaml`, `configs/lints.yaml`, `configs/banditron.yaml`.
 
 This writes `results/<name>/<seed>.csv` (metrics) and `results/<name>/<seed>.json`
