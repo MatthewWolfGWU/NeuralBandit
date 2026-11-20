@@ -5,3 +5,7 @@ data/raw/
 data/processed/
 results/**/*.parquet
 results/**/*.csv
+results/**/*.npz
+results/**/*.pkl
+results/**/_logs/
+configs/experiments/exp5b_best_single.yaml

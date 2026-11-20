@@ -280,3 +280,27 @@ def test_lazy_adam_touches_only_active_columns():
     bank.update(x2, 0, 1.0, 1.0)
     d = bank.W1[0] - W1[0]
     assert np.all(d[:, [0, 1]] == 0) and np.all(d[:, [2, 3]] != 0) and np.all(d[:, 4:] == 0)
+
+
+@pytest.mark.parametrize("algo,params", [
+    ("nb1", {"hidden": 3, "lr": 0.1}),
+    ("nb3", {"hidden": [1, 3], "lr": [1e-3, 1e-2], "importance_weighting": "clipped", "net": FULL}),
+    ("lints", {}),
+])
+def test_bandit_state_pickles_and_resumes_identically(algo, params):
+    import pickle
+
+    rng = np.random.default_rng(0)
+    b = make_bandit(algo, 94, 7, np.random.default_rng(1), **params)
+    xs = [np.eye(94, dtype=np.float32)[rng.choice(94, 12, replace=False)].sum(0) for _ in range(30)]
+    for x in xs[:15]:
+        a, p = b.select(x)
+        b.update(x, a, 1.0, p)
+    c = pickle.loads(pickle.dumps(b))
+    for x in xs[15:]:
+        out = []
+        for m in (b, c):
+            a, p = m.select(x)
+            m.update(x, a, float(a % 2), p)
+            out.append((a, p))
+        assert out[0][0] == out[1][0]

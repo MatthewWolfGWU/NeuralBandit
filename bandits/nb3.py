@@ -22,6 +22,17 @@ class NeuralBandit3(Committee):
     def exp3_instances(self, n_arms: int) -> int:
         return n_arms
 
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        # cumulative counts for diagnosing per-arm EXP3 behaviour (docs/assumptions.md, NB3 finding)
+        self.n_sampled = np.zeros((self.K, self.M), dtype=np.int64)  # model m drawn for arm k
+        self.n_played = np.zeros((self.K, self.M), dtype=np.int64)  # ... and arm k was played
+        self.n_correct = np.zeros((self.K, self.M), dtype=np.int64)  # ... and it was correct
+
+    def snapshot_arrays(self) -> dict:
+        return {"nb3_sampled": self.n_sampled.copy(), "nb3_played": self.n_played.copy(),
+                "nb3_correct": self.n_correct.copy()}
+
     def select(self, x):
         scores = self.bank.forward(x)  # (M, K)
         p_exp3 = self.exp3.probs()  # (K, M)
@@ -37,3 +48,6 @@ class NeuralBandit3(Committee):
         self._bank_update(x, arm, reward, self.model_probs(scores), prob)
         m = int(models[arm])
         self.exp3.update(arm, m, reward, float(p_exp3[arm, m]))
+        self.n_sampled[np.arange(self.K), models] += 1
+        self.n_played[arm, m] += 1
+        self.n_correct[arm, m] += int(reward)

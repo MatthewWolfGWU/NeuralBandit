@@ -68,6 +68,32 @@ Configs for the baselines: `configs/linucb.yaml`, `configs/lints.yaml`, `configs
 This writes `results/<name>/<seed>.csv` (metrics) and `results/<name>/<seed>.json`
 (resolved config, git commit, offset, summary).
 
+## Experiments
+
+Each experiment is a file in `configs/experiments/` that expands into (config, seed) runs.
+Results go to `results/<experiment>/<run>[_drift]/<seed>.{csv,npz,json}`. Seed 0 also gets a
+`_state.pkl` (final model). The `.json` is written last and marks a run as complete.
+
+```bash
+python scripts/run_experiment.py configs/experiments/exp1_reproduction.yaml --dry-run   # plan + projected time
+python scripts/run_experiment.py configs/experiments/exp1_reproduction.yaml --workers 8
+scripts/run_all.sh                                   # all experiments, in order; resumable
+HORIZON=3000 OUT=/tmp/smoke scripts/run_all.sh       # ~1 min end-to-end smoke test
+```
+
+| Experiment | Hypothesis | Runs | CPU time |
+|---|---|---|---|
+| exp1_reproduction | reproduction | 112 | ~5 h |
+| exp2_original_vs_pp | H1, H2 | 80 | ~11 h |
+| exp3_leave_one_out | H1, H2 | 120 | ~8 h |
+| exp4_importance_weighting | IW ablation | 90 | ~10 h |
+| exp5_single_vs_committee (+ exp5b) | H3 | 45 (+20) | ~2.5 h (+1.3 h) |
+| exp6 drift recovery | H2 | analysis only | 0 |
+
+The full sweep takes ~37 CPU-hours, about 4.5–5 h on 8 cores. Rerunning the same command
+resumes it: completed runs are skipped. Experiment design decisions are E1–E7 in
+`docs/assumptions.md`.
+
 ## Tests
 
 ```bash

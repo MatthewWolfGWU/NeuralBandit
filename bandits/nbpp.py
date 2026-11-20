@@ -33,29 +33,39 @@ from .mlp_bank import sigmoid
 GELU_C = math.sqrt(2.0 / math.pi)
 
 
+def _sig(z):
+    return sigmoid(z)
+
+
+def _dsig(z, a):
+    return a * (1.0 - a)
+
+
+def _relu(z):
+    return np.maximum(z, 0.0)
+
+
+def _drelu(z, a):
+    return (z > 0).astype(np.float64)
+
+
+def _gelu(z):  # tanh approximation
+    return 0.5 * z * (1.0 + np.tanh(GELU_C * (z + 0.044715 * z * z * z)))
+
+
+def _dgelu(z, a):
+    t = np.tanh(GELU_C * (z + 0.044715 * z * z * z))
+    return 0.5 * (1.0 + t) + 0.5 * z * (1.0 - t * t) * GELU_C * (1.0 + 3 * 0.044715 * z * z)
+
+
+ACTIVATIONS = {"sigmoid": (_sig, _dsig), "relu": (_relu, _drelu), "gelu": (_gelu, _dgelu)}
+
+
 def activation_fns(name: str):
-    if name == "sigmoid":
-        def f(z):
-            return sigmoid(z)
-
-        def df(z, a):
-            return a * (1.0 - a)
-    elif name == "relu":
-        def f(z):
-            return np.maximum(z, 0.0)
-
-        def df(z, a):
-            return (z > 0).astype(np.float64)
-    elif name == "gelu":  # tanh approximation
-        def f(z):
-            return 0.5 * z * (1.0 + np.tanh(GELU_C * (z + 0.044715 * z * z * z)))
-
-        def df(z, a):
-            t = np.tanh(GELU_C * (z + 0.044715 * z * z * z))
-            return 0.5 * (1.0 + t) + 0.5 * z * (1.0 - t * t) * GELU_C * (1.0 + 3 * 0.044715 * z * z)
-    else:
+    """(f, df) for a hidden activation; df takes (z, f(z)). Module-level, so banks pickle."""
+    if name not in ACTIVATIONS:
         raise ValueError(f"unknown activation {name!r}")
-    return f, df
+    return ACTIVATIONS[name]
 
 
 def lr_factor(schedule: str, t: int, horizon: int | None, tau: float) -> float:
