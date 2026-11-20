@@ -94,6 +94,33 @@ The full sweep takes ~37 CPU-hours, about 4.5–5 h on 8 cores. Rerunning the sa
 resumes it: completed runs are skipped. Experiment design decisions are E1–E7 in
 `docs/assumptions.md`.
 
+## Figures and tables
+
+```bash
+python analysis/make_figures.py        # results/ -> figures/*.pdf|png, tables/*.tex
+```
+
+| Output | Content |
+|---|---|
+| `figures/fig1_reproduction_regret` | Paper Figure 1: cumulative regret, stationary and drift (exp 1) |
+| `figures/fig2_original_vs_pp_regret` | Original vs ++ regret for NB1/2/3 (exp 2; H1, H2) |
+| `figures/fig3_drift_rolling_accuracy` | Rolling 10k accuracy through the drifts (exp 2; H2) |
+| `figures/fig4_leave_one_out` | Change in accuracy when one ++ component is removed (exp 3) |
+| `figures/fig5_single_model_grid` | Standalone NB1++ accuracy over the C × LR grid (exp 5) |
+| `tables/tab_reproduction.tex` | Accuracy and regret vs the paper (exp 1) |
+| `tables/tab_original_vs_pp.tex` | Paired original vs ++ deltas and win counts (exp 2) |
+| `tables/tab_leave_one_out.tex` | Leave-one-out ablation (exp 3) |
+| `tables/tab_importance_weighting.tex` | IW true / none / clipped, SGD vs ++ (exp 4) |
+| `tables/tab_single_vs_committee.tex` | Best single NB1++ vs committees (exp 5; H3) |
+| `tables/tab_drift_recovery.tex` | Drift recovery times (exp 6; H2) |
+| `tables/tab_nb3_exp3.tex` | NB3 per-arm EXP3 diagnostics |
+| `tables/macros.tex` | Every number quoted in the paper text, as LaTeX macros |
+
+Sections whose results are missing are skipped. Drift recovery is recomputed from the per-step
+rewards, so `--recovery-window` and `--recovery-tol` can be changed without rerunning anything.
+For a quick end-to-end check:
+`HORIZON=40000 DRIFT_EVERY=10000 OUT=/tmp/smoke scripts/run_all.sh && python analysis/make_figures.py --results /tmp/smoke --figures /tmp/f --tables /tmp/t`.
+
 ## Tests
 
 ```bash

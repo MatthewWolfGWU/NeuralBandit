@@ -5,7 +5,7 @@
 #   HORIZON=3000 OUT=/tmp/smoke scripts/run_all.sh   # fast end-to-end smoke test
 #   ONLY=exp1_reproduction scripts/run_all.sh  # a single experiment
 #
-# Env: PYTHON (default: python), WORKERS (default: 8), HORIZON, OUT (default: results), ONLY.
+# Env: PYTHON (default: python), WORKERS (default: 8), HORIZON, DRIFT_EVERY, OUT (default: results), ONLY.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,6 +14,7 @@ WORKERS=${WORKERS:-8}
 OUT=${OUT:-results}
 EXTRA=(--workers "$WORKERS" --out "$OUT")
 [[ -n "${HORIZON:-}" ]] && EXTRA+=(--horizon "$HORIZON")
+[[ -n "${DRIFT_EVERY:-}" ]] && EXTRA+=(--drift-every "$DRIFT_EVERY")
 
 EXPERIMENTS=(exp1_reproduction exp2_original_vs_pp exp3_leave_one_out exp4_importance_weighting exp5_single_vs_committee)
 [[ -n "${ONLY:-}" ]] && EXPERIMENTS=("$ONLY")

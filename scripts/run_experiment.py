@@ -131,6 +131,7 @@ def main() -> None:
                    help="parallel runs (default: physical cores)")
     p.add_argument("--out", default=str(ROOT / "results"))
     p.add_argument("--horizon", type=int, help="override horizon for every run (smoke tests)")
+    p.add_argument("--drift-every", type=int, help="override drift interval of _drift runs (smoke tests)")
     p.add_argument("--speedup", type=float, default=8.0, help="assumed effective parallel speedup for projections")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
@@ -139,7 +140,12 @@ def main() -> None:
     jobs: list[Job] = []
     for f in a.experiment_files:
         with open(f) as fh:
-            jobs += expand(yaml.safe_load(fh))
+            spec = yaml.safe_load(fh)
+        if a.drift_every:
+            spec["drift_every"] = a.drift_every
+            for r in spec["runs"]:
+                r.pop("drift_every", None)
+        jobs += expand(spec)
     todo = [j for j in jobs if not j.result_path(out).exists()]
     cpu = sum(projected_cpu_seconds(j, a.horizon) for j in todo)
 
