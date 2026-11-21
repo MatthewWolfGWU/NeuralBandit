@@ -132,7 +132,9 @@ def main() -> None:
     p.add_argument("--out", default=str(ROOT / "results"))
     p.add_argument("--horizon", type=int, help="override horizon for every run (smoke tests)")
     p.add_argument("--drift-every", type=int, help="override drift interval of _drift runs (smoke tests)")
-    p.add_argument("--speedup", type=float, default=8.0, help="assumed effective parallel speedup for projections")
+    p.add_argument("--speedup", type=float, default=3.3,
+                   help="effective parallel speedup for projections (measured 3.3x for committee runs with 8 "
+                        "workers on the 8-core dev laptop, memory-bandwidth bound)")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
     out = Path(a.out)

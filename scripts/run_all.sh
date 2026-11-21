@@ -16,7 +16,7 @@ EXTRA=(--workers "$WORKERS" --out "$OUT")
 [[ -n "${HORIZON:-}" ]] && EXTRA+=(--horizon "$HORIZON")
 [[ -n "${DRIFT_EVERY:-}" ]] && EXTRA+=(--drift-every "$DRIFT_EVERY")
 
-EXPERIMENTS=(exp1_reproduction exp2_original_vs_pp exp3_leave_one_out exp4_importance_weighting exp5_single_vs_committee)
+EXPERIMENTS=(exp1_reproduction exp2_original_vs_pp exp3_leave_one_out exp4_importance_weighting exp5_single_vs_committee exp2b_pp_no_schedule)
 [[ -n "${ONLY:-}" ]] && EXPERIMENTS=("$ONLY")
 status=0
 
