@@ -145,3 +145,5 @@ About 45% of the committee step is dense Adam over W1.
 | E6 | `_iwtrue` NB2/NB3 run with 3 seeds in exp 1. | Documented finding (A5). The result does not depend on seed variance. |
 | E7 | Every run saves per-step rewards, arms and labels (`<seed>.npz`), so any metric can be recomputed without rerunning. Final bandit state (`<seed>_state.pkl`) is saved for seed 0. NB3 per-arm/per-model play counts are saved per log step. `git.dirty` now includes untracked source files. | Expensive runs should never need repeating for analysis. Earlier JSONs, made before this fix, could record a commit that didn't contain the code. |
 
+
+| E8 | **Post hoc (added 2026-11-21, after exp 1–5):** `exp2b_pp_no_schedule` reruns NB2++/NB3++ with `lr_schedule: none`, everything else as full ++ (10 seeds, stationary + drift). The NB1 counterpart is exp3 `minus_schedule`. | The leave-one-out showed the inverse_sqrt schedule hurt most under drift (P8 flagged the risk). The variant was chosen after seeing results, so the paper must say so. |

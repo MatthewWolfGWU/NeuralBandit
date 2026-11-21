@@ -1,25 +1,87 @@
 \section{Method}
 \label{sec:method}
+% Numbers in this section are algorithm settings taken from configs/, not results.
+% Every result quoted in the text must use a macro from tables/macros.tex.
+
 \subsection{NeuralBandit1, 2 and 3}
-% NB1: per-arm MLP 94->C->1, sigmoid, squared error, U(-0.5,0.5) init, SGD batch 1;
-% epsilon-greedy P(k) = (1-gamma) 1[k=argmax] + gamma/K, gamma = 0.005; update only the played arm,
-% step scaled by 1/P (Theorem 1). NB2: one EXP3 (gamma_model = 0.1) over 15 models (C x lambda grid);
-% NB3: one EXP3 per arm. Played-arm networks of all models updated every step.
+\label{sec:nb}
+At each step $t$ the learner observes a context $x_t \in \{0,1\}^{94}$, chooses one of $K=7$ arms, and
+receives reward $r_t = 1$ if the arm equals the hidden label and $0$ otherwise.
+
+\paragraph{NB1.} NeuralBandit1 keeps one multilayer perceptron per arm, $94 \to C \to 1$, with sigmoid
+hidden and output units. Each network regresses the expected reward of its arm under a squared-error loss.
+Weights are initialised uniformly in $(-0.5, 0.5)$ and trained by plain SGD with batch size one.
+Arms are chosen $\varepsilon$-greedily:
+\begin{equation}
+  P_t(k) = (1-\gamma)\,\mathbb{1}[k = \arg\max_j \hat r_j(x_t)] + \gamma / K, \qquad \gamma = 0.005.
+  \label{eq:egreedy}
+\end{equation}
+Only the network of the played arm $\tilde k$ is updated. The original algorithm scales its gradient
+step by $1/P_t(\tilde k)$, which makes the update unbiased for the full-information gradient
+(Theorem~1 of \cite{allesiardo2014neural}).
+
+\paragraph{NB2.} NeuralBandit2 runs $M=15$ NB1 models in parallel, one for each pair in the grid
+$C \in \{1,5,25,50,100\} \times \lambda \in \{0.01, 0.1, 1\}$. An EXP3 learner \cite{auer2002nonstochastic}
+with $\gamma_{\text{model}} = 0.1$ samples one model per step,
+$P(m) = (1-\gamma_{\text{model}})\, w_m / \sum_j w_j + \gamma_{\text{model}}/M$,
+and that model chooses the arm with Eq.~\eqref{eq:egreedy}. After the reward is observed, the played
+arm's network is updated in \emph{every} model, and the chosen model's weight is updated as
+$w_m \leftarrow w_m \exp(\gamma_{\text{model}}\, r_t / (P(m) M))$. We keep the EXP3 weights in log
+space to avoid overflow.
+
+\paragraph{NB3.} NeuralBandit3 keeps one EXP3 learner per arm. For each arm $k$ it samples a model $m_k$
+from arm $k$'s EXP3 and scores the arm with that model's network for $k$. Arms are then chosen
+$\varepsilon$-greedily over these scores. As in NB2, the played arm's network is updated in every model.
+Only the played arm's EXP3 receives feedback, because only its sampled model contributed to the
+observed reward.
 
 \subsection{Importance weighting in practice}
-% The 1/P weight reaches K/gamma = 1400. One such step saturates a sigmoid output (gradient
-% out(1-out) -> 0) and the arm never recovers. Table~\ref{tab:iw}. Our reproduction baseline therefore
-% omits IW (assumption A5); the literal version is reported alongside.
+\label{sec:iw}
+With $\gamma = 0.005$ and $K = 7$, an exploration step is scaled by $1/P = K/\gamma = 1400$. One such step
+is enough to push a sigmoid output to $0$ or $1$. The gradient factor $\hat r(1-\hat r)$ then vanishes and
+the arm's network stops learning. Our implementation passes a finite-difference gradient check and a
+unit test of Theorem~1's unbiasedness on a toy problem. The collapse is therefore a property of the specified
+algorithm rather than an implementation bug: with literal $1/P$ weighting, NB1 reaches
+\num{accIwNBoneTrue}\% accuracy and NB2 \num{accIwNBtwoTrue}\%, against \num{accIwNBoneFalse}\% and
+\num{accIwNBtwoFalse}\% without weighting (Table~\ref{tab:iw}).
+Our reproduction baseline therefore omits importance weighting. This deviates from the
+original algorithm, and we report the literal variant alongside it throughout.
 
 \subsection{NeuralBandit++}
-% Toggles: optimizer sgd|adam|adamw (+ weight decay), LR schedule none|cosine|inverse_sqrt,
-% per-network LayerNorm, dropout, activation sigmoid|relu|gelu, IW true|false|clipped.
-% Full ++ = AdamW (wd 0.01), inverse_sqrt (tau = 10k), LayerNorm, dropout 0.1, GELU, IW clipped at 10;
-% committee LR grid {1e-4, 3e-4, 1e-3} keeps M = 15. Adam normalizes away most of the IW scale
-% (first step is invariant to it).
+\label{sec:nbpp}
+\NBpp keeps the NB1/2/3 algorithms, the exploration rule and the squared-error sigmoid output, and
+changes only how each network is trained. Each component is a configuration toggle, so ablations need
+only configuration changes:
+\begin{itemize}
+  \item \textbf{Optimizer:} SGD, Adam \cite{kingma2015adam} or AdamW \cite{loshchilov2019decoupled}, with
+    weight decay applied to the weight matrices only. Optimizer state is kept per network, so only the
+    played arm's networks take a step.
+  \item \textbf{Learning-rate schedule:} none, cosine \cite{loshchilov2017sgdr}, or inverse square root
+    \cite{vaswani2017attention}, $\eta_t = \eta / \sqrt{1 + t/\tau}$ with $\tau = 10^4$, driven by the global
+    step count.
+  \item \textbf{LayerNorm} \cite{ba2016layer} over each network's own hidden pre-activations.
+    BatchNorm is excluded because the batch size is one.
+  \item \textbf{Dropout} \cite{srivastava2014dropout} on hidden activations, used during updates only.
+    Arm selection uses the deterministic network.
+  \item \textbf{Hidden activation:} sigmoid, ReLU or GELU \cite{hendrycks2016gaussian}.
+  \item \textbf{Importance weighting:} literal $1/P$, none, or clipped at 10.
+\end{itemize}
+The \emph{full} \NBpp configuration switches every component on: AdamW with weight decay 0.01,
+inverse-square-root schedule, LayerNorm, dropout 0.1, GELU, and importance weights clipped at 10.
+Adam's step size is on a different scale from SGD's, so the committees replace SGD's learning-rate grid
+$\{0.01, 0.1, 1\}$ with $\{10^{-4}, 3\cdot 10^{-4}, 10^{-3}\}$ and keep $M = 15$. NB1++ uses $C = 25$ and
+$\eta = 10^{-3}$. The full configuration was fixed before any experiment and was not tuned.
+Adam's per-parameter normalisation interacts with importance weighting: its first update is invariant to a
+constant scaling of the gradient, so even literal $1/P$ weights do not saturate the network the way they
+do under SGD.
 
 \subsection{Implementation}
-% NumPy, all M x K networks as stacked arrays, hidden units concatenated across models; sparse
-% inputs (12/94 active); hand-written backprop verified by finite differences; exact equivalence of
-% the ++ bank to the original at default settings. Speed table (us/step).
-\TODO{Draft.}
+\label{sec:impl}
+A run takes millions of single-sample steps over up to $15 \times 7 = 105$ small networks. To make this
+fast, we implement all networks in NumPy as stacked weight arrays, with every model's hidden units laid
+end to end, so one step is a handful of vectorised operations instead of 105 forward passes. Contexts are
+sparse: exactly 12 of the 94 inputs are active, and the first layer touches only those rows. We write the
+backward pass by hand and check it against finite differences for every combination of activation,
+normalisation and bias. With every toggle at its default, the \NBpp network bank reproduces the original
+SGD bank exactly, so the two share one code path. A run is fully determined by its configuration and seed,
+and every run stores its resolved configuration, git commit and per-step rewards.
