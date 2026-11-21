@@ -1,0 +1,14 @@
+\section{Introduction}
+\label{sec:intro}
+% - Contextual bandits: online decisions with partial feedback (ads, recommendation) and drift.
+% - NeuralBandit \cite{allesiardo2014neural}: one MLP per arm, importance-weighted SGD, plus an EXP3 committee
+%   (NB2/NB3) over 15 hyperparameter settings because single networks are hard to tune online.
+% - Question: with modern optimization/regularization (Adam/AdamW, LayerNorm, dropout, weight decay,
+%   LR schedules), is the committee still needed? Does training help after drift (plasticity)?
+% - Hypotheses H1 (faster convergence, lower regret), H2 (LayerNorm/WD help drift recovery),
+%   H3 (one ++ network matches the 15-model committee).
+% - Contributions (bullets): (1) faithful, vectorized, tested reproduction incl. baselines;
+%   (2) finding: the paper's 1/P importance weighting collapses SGD-trained sigmoid nets (Sec. ...);
+%   (3) finding: NB3's per-arm EXP3 rewards true positives, not prediction quality;
+%   (4) NB++ with leave-one-out ablations, IW ablation, drift-recovery analysis; (5) open code.
+\TODO{Draft.}

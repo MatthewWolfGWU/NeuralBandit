@@ -1,0 +1,12 @@
+\section{Experimental Setup}
+\label{sec:setup}
+% Data: UCI Covertype \cite{blackard1999comparative}, 581,012 rows, 94 binary features (5 equal-frequency
+% bins x 10 continuous + 44 one-hot), shuffled once, replayed as a loop from a random offset per seed.
+% Horizon 2.5M; drift: rotate labels every 500k steps (4 drifts). 10 seeds, mean +- std.
+% Metrics: regret vs 93% oracle (paper) and vs perfect; accuracy over the last 100k steps; drift recovery
+% time (steps until rolling 10k accuracy is within 2 points of pre-drift level).
+% Baseline hyperparameters (LinUCB alpha = 2.36; linear TS v = 0.5, deviation from the theoretical 315;
+% Banditron gamma = 0.005). Experiments 1-6 and which hypothesis each serves.
+% Deviations from the spec, with reasons: A5 (no IW in baseline), L3 (TS v), E3-E5 design choices,
+% exp5 best cell selected on the same stream.
+\TODO{Draft.}

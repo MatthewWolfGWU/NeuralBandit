@@ -128,6 +128,16 @@ rewards, so `--recovery-window` and `--recovery-tol` can be changed without reru
 For a quick end-to-end check:
 `HORIZON=40000 DRIFT_EVERY=10000 OUT=/tmp/smoke scripts/run_all.sh && python analysis/make_figures.py --results /tmp/smoke --figures /tmp/f --tables /tmp/t`.
 
+## Paper
+
+`paper/main.tex` (ACM `sigconf`) pulls every figure from `figures/` and every table and quoted number from
+`tables/`, so nothing is typed by hand. Missing assets show as boxed placeholders, so a draft still compiles.
+
+```bash
+scripts/build_paper.sh                 # -> paper/build/main.pdf (set TECTONIC=... if it is not on PATH)
+FIGURES=1 scripts/build_paper.sh       # regenerate figures/tables from results/ first
+```
+
 ## Tests
 
 ```bash

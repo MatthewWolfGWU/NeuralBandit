@@ -1,0 +1,25 @@
+\section{Method}
+\label{sec:method}
+\subsection{NeuralBandit1, 2 and 3}
+% NB1: per-arm MLP 94->C->1, sigmoid, squared error, U(-0.5,0.5) init, SGD batch 1;
+% epsilon-greedy P(k) = (1-gamma) 1[k=argmax] + gamma/K, gamma = 0.005; update only the played arm,
+% step scaled by 1/P (Theorem 1). NB2: one EXP3 (gamma_model = 0.1) over 15 models (C x lambda grid);
+% NB3: one EXP3 per arm. Played-arm networks of all models updated every step.
+
+\subsection{Importance weighting in practice}
+% The 1/P weight reaches K/gamma = 1400. One such step saturates a sigmoid output (gradient
+% out(1-out) -> 0) and the arm never recovers. Table~\ref{tab:iw}. Our reproduction baseline therefore
+% omits IW (assumption A5); the literal version is reported alongside.
+
+\subsection{NeuralBandit++}
+% Toggles: optimizer sgd|adam|adamw (+ weight decay), LR schedule none|cosine|inverse_sqrt,
+% per-network LayerNorm, dropout, activation sigmoid|relu|gelu, IW true|false|clipped.
+% Full ++ = AdamW (wd 0.01), inverse_sqrt (tau = 10k), LayerNorm, dropout 0.1, GELU, IW clipped at 10;
+% committee LR grid {1e-4, 3e-4, 1e-3} keeps M = 15. Adam normalizes away most of the IW scale
+% (first step is invariant to it).
+
+\subsection{Implementation}
+% NumPy, all M x K networks as stacked arrays, hidden units concatenated across models; sparse
+% inputs (12/94 active); hand-written backprop verified by finite differences; exact equivalence of
+% the ++ bank to the original at default settings. Speed table (us/step).
+\TODO{Draft.}

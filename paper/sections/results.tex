@@ -1,0 +1,90 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Reproduction}
+\begin{figure*}[t]
+  \centering
+  \genfig[\textwidth]{fig1_reproduction_regret}
+  \caption{Cumulative regret against the 93\% offline oracle, mean $\pm$ 1 std over 10 seeds (cf.\ Figure 1
+  of \cite{allesiardo2014neural}). Right: labels rotate every 500k steps (dashed lines).}
+  \label{fig:repro}
+\end{figure*}
+\begin{table}[t]
+  \caption{Final accuracy (last 100k steps) and cumulative regret (thousands), mean $\pm$ std over 10 seeds
+  (3 for the $1/P$ rows).}
+  \label{tab:repro}
+  \resizebox{\columnwidth}{!}{\gentable{tab_reproduction}}
+\end{table}
+% Text: compare with paper (\num{accDiffPaperNbtwo} etc.), drift ranking, IW collapse.
+\TODO{Draft.}
+
+\subsection{Original vs. NeuralBandit++ (H1, H2)}
+\begin{figure*}[t]
+  \centering
+  \genfig[\textwidth]{fig2_original_vs_pp_regret}
+  \caption{Original (dashed) vs.\ full \NBpp (solid) cumulative regret, mean $\pm$ 1 std over 10 seeds.}
+  \label{fig:pp}
+\end{figure*}
+\begin{table*}[t]
+  \caption{Original vs.\ \NBpp. $\Delta$ is paired over seeds (++ minus original); Wins counts seeds where ++ is more accurate.}
+  \label{tab:pp}
+  \gentable{tab_original_vs_pp}
+\end{table*}
+\TODO{Draft.}
+
+\subsection{Drift recovery (H2)}
+\begin{figure*}[t]
+  \centering
+  \genfig[\textwidth]{fig3_drift_rolling_accuracy}
+  \caption{Rolling 10k-step accuracy through the label rotations, original (dashed) vs.\ \NBpp (solid).}
+  \label{fig:drift}
+\end{figure*}
+\begin{table}[t]
+  \caption{Steps (thousands) until rolling accuracy returns within 2 points of its pre-drift level; mean $\pm$ std
+  over seeds of the per-seed mean over drifts. Recovered: drifts recovered before the next one.}
+  \label{tab:recovery}
+  \resizebox{\columnwidth}{!}{\gentable{tab_drift_recovery}}
+\end{table}
+\TODO{Draft.}
+
+\subsection{Which components matter? (leave-one-out)}
+\begin{figure}[t]
+  \centering
+  \genfig{fig4_leave_one_out}
+  \caption{Change in final accuracy when one component is removed from NB1++ (paired over 10 seeds, $\pm$ 1 std).}
+  \label{fig:loo}
+\end{figure}
+\begin{table}[t]
+  \caption{Leave-one-out ablation of NB1++.}
+  \label{tab:loo}
+  \resizebox{\columnwidth}{!}{\gentable{tab_leave_one_out}}
+\end{table}
+\TODO{Draft.}
+
+\subsection{Importance weighting}
+\begin{table}[t]
+  \caption{Final accuracy (\%, stationary) by importance-weighting scheme.}
+  \label{tab:iw}
+  \resizebox{\columnwidth}{!}{\gentable{tab_importance_weighting}}
+\end{table}
+\TODO{Draft.}
+
+\subsection{Is the committee necessary? (H3)}
+\begin{figure}[t]
+  \centering
+  \genfig[0.85\columnwidth]{fig5_single_model_grid}
+  \caption{Standalone NB1++ final accuracy over the committee's grid (3 seeds, stationary).}
+  \label{fig:grid}
+\end{figure}
+\begin{table}[t]
+  \caption{Best single NB1++ (selected on Figure~\ref{fig:grid}) vs.\ committees, 10 seeds.}
+  \label{tab:h3}
+  \resizebox{\columnwidth}{!}{\gentable{tab_single_vs_committee}}
+\end{table}
+\begin{table}[t]
+  \caption{NB3 per-arm EXP3: favourite model, its weight, and rank correlation of EXP3 weights with each model's
+  true-positive rate and precision (last 500k steps, 10 seeds).}
+  \label{tab:nb3}
+  \resizebox{\columnwidth}{!}{\gentable{tab_nb3_exp3}}
+\end{table}
+\TODO{Draft.}
