@@ -28,3 +28,14 @@ def test_spearman():
     a = np.array([1.0, 2, 3, 4])
     assert spearman(a, a * 10) == 1.0 and spearman(a, -a) == -1.0
     assert math.isnan(spearman(a, np.ones(4)))
+
+
+def test_macro_clash_raises(tmp_path):
+    import pytest
+
+    from analysis.make_figures import Out
+    out = Out(tmp_path / "f", tmp_path / "t")
+    out.macro("x", 1.0)
+    out.macro("x", 1.0)  # same value twice is fine
+    with pytest.raises(ValueError):
+        out.macro("x", 2.0)
