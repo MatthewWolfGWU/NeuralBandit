@@ -257,6 +257,7 @@ def drift_steps_of(rec: dict) -> list[int]:
 REPRO = ["nb2", "nb3", "linucb", "lints", "banditron"]
 E1, E2, E3, E4, E5, E5B = ("exp1_reproduction", "exp2_original_vs_pp", "exp3_leave_one_out",
                            "exp4_importance_weighting", "exp5_single_vs_committee", "exp5b_best_single")
+E2B = "exp2b_pp_no_schedule"
 
 
 def fig_reproduction(res: Results, out: Out) -> None:
@@ -325,6 +326,10 @@ PP_SOURCES = {  # algorithm -> (original exp/run, ++ exp/run)
     "nb2": ((E1, "nb2"), (E2, "nb2pp")),
     "nb3": ((E1, "nb3"), (E2, "nb3pp")),
 }
+# ++ without the inverse_sqrt LR schedule. Added after the leave-one-out ablation showed the
+# schedule was the most harmful component under drift (post hoc; the paper must say so).
+NOSCHED = {"nb1": (E3, "minus_schedule"), "nb2": (E2B, "nb2pp_nosched"), "nb3": (E2B, "nb3pp_nosched")}
+NOSCHED_DASH = (0, (1, 1.2))
 
 
 def fig_pp(res: Results, out: Out) -> None:
@@ -334,7 +339,8 @@ def fig_pp(res: Results, out: Out) -> None:
     for col, (a, (orig, pp)) in enumerate(PP_SOURCES.items()):
         for row, setting in enumerate(["", "_drift"]):
             ax = axes[row, col]
-            for (exp, run), dash, tag in [(orig, (0, (4, 2)), "original"), (pp, "-", "++")]:
+            for (exp, run), dash, tag in [(orig, (0, (4, 2)), "original"), (pp, "-", "++"),
+                                          (NOSCHED[a], NOSCHED_DASH, "no sched.")]:
                 if not res.has(exp, run + setting):
                     continue
                 steps, vals = res.curves(exp, run + setting, "regret_oracle93", origin=True)
@@ -351,9 +357,11 @@ def fig_pp(res: Results, out: Out) -> None:
             if col == 0:
                 ax.set_ylabel("Regret vs. 93% oracle")
             place_end_labels(ax)
-    handles = [plt.Line2D([], [], color=INK2, ls=(0, (4, 2))), plt.Line2D([], [], color=INK2, ls="-")]
-    fig.legend(handles, ["original (SGD)", "++ (full)"], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.04))
-    fig.subplots_adjust(hspace=0.45, wspace=0.3)
+    handles = [plt.Line2D([], [], color=INK2, ls=(0, (4, 2))), plt.Line2D([], [], color=INK2, ls="-"),
+               plt.Line2D([], [], color=INK2, ls=NOSCHED_DASH, lw=1.6)]
+    fig.legend(handles, ["original (SGD)", "++ (full)", "++ without LR schedule"], loc="upper center", ncol=3,
+               bbox_to_anchor=(0.5, 1.04))
+    fig.subplots_adjust(hspace=0.45, wspace=0.58)
     out.fig(fig, "fig2_original_vs_pp_regret")
 
 
@@ -391,17 +399,57 @@ def fig_drift_rolling(res: Results, out: Out) -> None:
     need(res, *[(e, r + "_drift") for pair in PP_SOURCES.values() for e, r in pair])
     fig, axes = plt.subplots(1, 3, figsize=(FULL_W, 1.9), sharey=True)
     for ax, (a, (orig, pp)) in zip(axes, PP_SOURCES.items()):
-        for (exp, run), dash, tag in [(orig, (0, (4, 2)), "original"), (pp, "-", "++")]:
+        for (exp, run), dash, tag in [(orig, (0, (4, 2)), "original"), (pp, "-", "++"),
+                                      (NOSCHED[a], NOSCHED_DASH, "++ no sched.")]:
+            if not res.has(exp, run + "_drift"):
+                continue
             steps, vals = res.curves(exp, run + "_drift", "rolling_acc", every=5)
-            band(ax, steps, 100 * vals, COLOR[a], dash, lw=1.0)
+            band(ax, steps, 100 * vals, COLOR[a], dash, lw=1.4 if dash == NOSCHED_DASH else 1.0)
         drift_lines(ax, res.runs(pp[0], pp[1] + "_drift"))
         ax.set_title(LABEL[a], loc="left")
         step_axis(ax)
         ax.set_xlabel("Step")
     axes[0].set_ylabel("Rolling accuracy, 10k (%)")
-    handles = [plt.Line2D([], [], color=INK2, ls=(0, (4, 2))), plt.Line2D([], [], color=INK2, ls="-")]
-    fig.legend(handles, ["original (SGD)", "++ (full)"], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.1))
+    handles = [plt.Line2D([], [], color=INK2, ls=(0, (4, 2))), plt.Line2D([], [], color=INK2, ls="-"),
+               plt.Line2D([], [], color=INK2, ls=NOSCHED_DASH, lw=1.6)]
+    fig.legend(handles, ["original (SGD)", "++ (full)", "++ without LR schedule"], loc="upper center", ncol=3,
+               bbox_to_anchor=(0.5, 1.1))
     out.fig(fig, "fig3_drift_rolling_accuracy")
+
+
+def tab_pp_nosched(res: Results, out: Out) -> None:
+    """Original vs ++ vs ++ without the LR schedule (exp2b + leave-one-out)."""
+    need(res, *NOSCHED.values())
+    rows, data = [], {}
+    for a, (orig, pp) in PP_SOURCES.items():
+        ns = NOSCHED[a]
+        for setting, key in [("", "stationary"), ("_drift", "drift")]:
+            if not all(res.has(e, r + setting) for e, r in (orig, pp, ns)):
+                continue
+            acc = {t: res.summary(e, r + setting, "final_accuracy") for t, (e, r) in
+                   (("o", orig), ("p", pp), ("n", ns))}
+            reg = {t: res.summary(e, r + setting, "regret_oracle93") for t, (e, r) in
+                   (("o", orig), ("p", pp), ("n", ns))}
+            common = sorted(set(reg["o"]) & set(reg["n"]))
+            dreg = [100 * (reg["n"][s] - reg["o"][s]) / reg["o"][s] for s in common]
+            wins = sum(reg["n"][s] < reg["o"][s] for s in common)
+            wins_pp = sum(reg["n"][s] < reg["p"][s] for s in sorted(set(reg["p"]) & set(reg["n"])))
+            rows.append([LABEL[a] if not setting else "", key, pm(acc["o"].values(), 100), pm(acc["p"].values(), 100),
+                         pm(acc["n"].values(), 100), pm(dreg, 1, 1, signed=True), f"{wins}/{len(common)}"])
+            data[f"{a}_{key}"] = {"acc_orig": mstd(acc["o"].values())[0], "acc_pp": mstd(acc["p"].values())[0],
+                                  "acc_nosched": mstd(acc["n"].values())[0], "dreg_pct_vs_orig": mstd(dreg)[0],
+                                  "regret_wins_vs_orig": wins, "regret_wins_vs_pp": wins_pp}
+            out.macro(macro_name("accNoSched", a, key), 100 * mstd(acc["n"].values())[0])
+            out.macro(macro_name("dAccNoSched", a, key), 100 * mstd(paired(acc["o"], acc["n"]))[0], "{:+.1f}")
+            out.macro(macro_name("dRegretNoSched", a, key), mstd(dreg)[0], "{:+.1f}")
+            out.macro(macro_name("winsNoSched", a, key), f"{wins}/{len(common)}")
+            out.macro(macro_name("winsNoSchedVsPP", a, key), f"{wins_pp}/{len(common)}")
+    if not rows:
+        raise MissingResults("no complete original/++/no-schedule triple")
+    midrules = tuple(i for i in range(2, len(rows), 2))
+    out.table("tab_pp_no_schedule", tabular("llrrrrr", ["", "Setting", "Orig.", "++", "++ no sched.",
+                                                        "$\\Delta$reg (\\%)", "Wins"], rows, midrules=midrules))
+    out.summary["pp_no_schedule"] = data
 
 
 def recovery_stats(res: Results, exp: str, run: str, window: int, tol: float) -> dict:
@@ -421,6 +469,9 @@ def tab_recovery(res: Results, out: Out, window: int, tol: float) -> None:
         ("Reproduction", [(E1, a, LABEL[a]) for a in REPRO]),
         ("Original vs ++", [(E2, "nb1", "NB1"), (E2, "nb1pp", "NB1++"), (E2, "nb2pp", "NB2++"),
                             (E2, "nb3pp", "NB3++")]),
+        ("++ without LR schedule", [(E3, "minus_schedule", "NB1++ no sched."),
+                                    (E2B, "nb2pp_nosched", "NB2++ no sched."),
+                                    (E2B, "nb3pp_nosched", "NB3++ no sched.")]),
         ("Leave-one-out (NB1++)", [(E3, r, r.replace("minus_", "$-$").replace("_", " ")) for r in LOO]),
         ("Best single (H3)", [(E5B, "best_single_nb1pp", "best NB1++")]),
     ]
@@ -570,7 +621,10 @@ def fig_exp5_grid(res: Results, out: Out) -> None:
 def tab_h3(res: Results, out: Out) -> None:
     need(res, (E5B, "best_single_nb1pp"))
     items = [("Best single NB1++", E5B, "best_single_nb1pp"), ("NB2++ (15 models)", E2, "nb2pp"),
-             ("NB3++ (15 models)", E2, "nb3pp"), ("NB2 (original)", E1, "nb2"), ("NB3 (original)", E1, "nb3")]
+             ("NB3++ (15 models)", E2, "nb3pp"),
+             ("NB1++ no sched. (C=25)", E3, "minus_schedule"), ("NB2++ no sched.", E2B, "nb2pp_nosched"),
+             ("NB3++ no sched.", E2B, "nb3pp_nosched"),
+             ("NB2 (original)", E1, "nb2"), ("NB3 (original)", E1, "nb3")]
     rows, data = [], {}
     for lbl, e, r in items:
         row = [lbl]
@@ -590,8 +644,16 @@ def tab_h3(res: Results, out: Out) -> None:
                       "{:+.1f}")
     pre = (" & \\multicolumn{2}{c}{Stationary} & \\multicolumn{2}{c}{Drift} \\\\\n"
            "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}")
+    if res.has(E3, "minus_schedule"):
+        single_ns = {st: res.summary(E3, "minus_schedule" + st, "final_accuracy") for st in ("", "_drift")}
+        for r, nm in [("nb2pp_nosched", "NBtwoPPNoSched"), ("nb3pp_nosched", "NBthreePPNoSched")]:
+            for st, key in [("", "Stationary"), ("_drift", "Drift")]:
+                if res.has(E2B, r + st) and res.has(E3, "minus_schedule" + st):
+                    out.macro(f"dAccSingleNoSchedVs{nm}{key}",
+                              100 * mstd(paired(res.summary(E2B, r + st, "final_accuracy"), single_ns[st]))[0],
+                              "{:+.1f}")
     out.table("tab_single_vs_committee", tabular("lrrrr", ["Model", "Acc. (\\%)", "Regret (k)", "Acc. (\\%)",
-                                                           "Regret (k)"], rows, midrules=(3,), pre_header=pre))
+                                                           "Regret (k)"], rows, midrules=(3, 6), pre_header=pre))
     out.summary["single_vs_committee"] = data
 
 
@@ -649,7 +711,7 @@ def tab_nb3_exp3(res: Results, out: Out, tail: int = 500_000) -> None:
                                "rho_prec": [float(np.nanmean(v)) for v in rho_prec]}
 
 
-SECTIONS = [fig_reproduction, tab_reproduction, fig_pp, tab_pp, fig_drift_rolling, tab_loo, fig_loo, tab_iw,
+SECTIONS = [fig_reproduction, tab_reproduction, fig_pp, tab_pp, fig_drift_rolling, tab_pp_nosched, tab_loo, fig_loo, tab_iw,
             fig_exp5_grid, tab_h3, tab_nb3_exp3]
 
 

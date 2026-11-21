@@ -22,7 +22,8 @@
 \begin{figure*}[t]
   \centering
   \genfig[\textwidth]{fig2_original_vs_pp_regret}
-  \caption{Original (dashed) vs.\ full \NBpp (solid) cumulative regret, mean $\pm$ 1 std over 10 seeds.}
+  \caption{Original (dashed), full \NBpp (solid) and \NBpp without the LR schedule (dotted): cumulative regret,
+  mean $\pm$ 1 std over 10 seeds.}
   \label{fig:pp}
 \end{figure*}
 \begin{table*}[t]
@@ -30,13 +31,19 @@
   \label{tab:pp}
   \gentable{tab_original_vs_pp}
 \end{table*}
+\begin{table}[t]
+  \caption{Original vs.\ full \NBpp vs.\ \NBpp without the LR schedule (chosen after the leave-one-out ablation).
+  $\Delta$reg: paired regret change of the no-schedule variant vs.\ the original; Wins: seeds where it has lower regret.}
+  \label{tab:nosched}
+  \resizebox{\columnwidth}{!}{\gentable{tab_pp_no_schedule}}
+\end{table}
 \TODO{Draft.}
 
 \subsection{Drift recovery (H2)}
 \begin{figure*}[t]
   \centering
   \genfig[\textwidth]{fig3_drift_rolling_accuracy}
-  \caption{Rolling 10k-step accuracy through the label rotations, original (dashed) vs.\ \NBpp (solid).}
+  \caption{Rolling 10k-step accuracy through the label rotations: original (dashed), \NBpp (solid), \NBpp without LR schedule (dotted).}
   \label{fig:drift}
 \end{figure*}
 \begin{table}[t]

@@ -95,9 +95,12 @@ HORIZON=3000 OUT=/tmp/smoke scripts/run_all.sh       # ~1 min end-to-end smoke t
 | exp3_leave_one_out | H1, H2 | 120 | ~8 h |
 | exp4_importance_weighting | IW ablation | 90 | ~10 h |
 | exp5_single_vs_committee (+ exp5b) | H3 | 45 (+20) | ~2.5 h (+1.3 h) |
+| exp2b_pp_no_schedule | H1, H2 (post hoc) | 40 | ~9 h |
 | exp6 drift recovery | H2 | analysis only | 0 |
 
-The full sweep takes ~37 CPU-hours, about 4.5–5 h on 8 cores. Rerunning the same command
+The full sweep takes ~46 CPU-hours. On the 8-core dev laptop the measured wall time was 9.3 h for
+exp1–exp5b plus 3.3 h for exp2b (committee runs are memory-bandwidth bound, ~3.3x effective speedup).
+exp2b (NB2++/NB3++ without the LR schedule) was added after exp3 showed the schedule hurt most under drift. Rerunning the same command
 resumes it: completed runs are skipped. Experiment design decisions are E1–E7 in
 `docs/assumptions.md`.
 
@@ -110,12 +113,13 @@ python analysis/make_figures.py        # results/ -> figures/*.pdf|png, tables/*
 | Output | Content |
 |---|---|
 | `figures/fig1_reproduction_regret` | Paper Figure 1: cumulative regret, stationary and drift (exp 1) |
-| `figures/fig2_original_vs_pp_regret` | Original vs ++ regret for NB1/2/3 (exp 2; H1, H2) |
+| `figures/fig2_original_vs_pp_regret` | Original vs ++ vs ++ without LR schedule, regret for NB1/2/3 (exp 2, 2b; H1, H2) |
 | `figures/fig3_drift_rolling_accuracy` | Rolling 10k accuracy through the drifts (exp 2; H2) |
 | `figures/fig4_leave_one_out` | Change in accuracy when one ++ component is removed (exp 3) |
 | `figures/fig5_single_model_grid` | Standalone NB1++ accuracy over the C × LR grid (exp 5) |
 | `tables/tab_reproduction.tex` | Accuracy and regret vs the paper (exp 1) |
 | `tables/tab_original_vs_pp.tex` | Paired original vs ++ deltas and win counts (exp 2) |
+| `tables/tab_pp_no_schedule.tex` | Original vs ++ vs ++ without LR schedule (exp 2b + exp 3) |
 | `tables/tab_leave_one_out.tex` | Leave-one-out ablation (exp 3) |
 | `tables/tab_importance_weighting.tex` | IW true / none / clipped, SGD vs ++ (exp 4) |
 | `tables/tab_single_vs_committee.tex` | Best single NB1++ vs committees (exp 5; H3) |
