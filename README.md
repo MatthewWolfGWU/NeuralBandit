@@ -13,6 +13,13 @@ conda activate neuralbandit
 pip install -r requirements.txt
 ```
 
+The paper is built with [Tectonic](https://tectonic-typesetting.github.io/) 0.17.0, a self-contained
+LaTeX engine that fetches packages such as `acmart` on first use. It needs no sudo and no full TeX Live:
+
+```bash
+conda create -n latex --override-channels -c conda-forge tectonic
+```
+
 ## Data preparation
 
 ```bash
