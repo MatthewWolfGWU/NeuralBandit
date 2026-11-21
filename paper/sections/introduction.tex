@@ -1,14 +1,42 @@
 \section{Introduction}
 \label{sec:intro}
-% - Contextual bandits: online decisions with partial feedback (ads, recommendation) and drift.
-% - NeuralBandit \cite{allesiardo2014neural}: one MLP per arm, importance-weighted SGD, plus an EXP3 committee
-%   (NB2/NB3) over 15 hyperparameter settings because single networks are hard to tune online.
-% - Question: with modern optimization/regularization (Adam/AdamW, LayerNorm, dropout, weight decay,
-%   LR schedules), is the committee still needed? Does training help after drift (plasticity)?
-% - Hypotheses H1 (faster convergence, lower regret), H2 (LayerNorm/WD help drift recovery),
-%   H3 (one ++ network matches the 15-model committee).
-% - Contributions (bullets): (1) faithful, vectorized, tested reproduction incl. baselines;
-%   (2) finding: the paper's 1/P importance weighting collapses SGD-trained sigmoid nets (Sec. ...);
-%   (3) finding: NB3's per-arm EXP3 rewards true positives, not prediction quality;
-%   (4) NB++ with leave-one-out ablations, IW ablation, drift-recovery analysis; (5) open code.
-\TODO{Draft.}
+Many online decision problems, such as ad placement, recommendation and adaptive routing, are
+\emph{contextual bandits}. At each step a learner sees a context, takes one action, and observes the reward
+of that action only. The environment often drifts, so a learner must keep adapting long after it has
+converged. Allesiardo, F\'eraud and Bouneffouf~\cite{allesiardo2014neural} proposed one of the first
+neural solutions, NeuralBandit. It uses one small multilayer perceptron per arm, trained online by
+importance-weighted SGD. Because a single network's size and learning rate are hard to choose online, the
+authors also proposed two committees, NB2 and NB3. These run 15 networks with different hyperparameters and
+let EXP3 choose among them. On the Covertype data set the committees beat LinUCB, linear Thompson sampling
+and the Banditron, both on stationary data and when the labels drift.
+
+Since 2014, neural networks are routinely trained with adaptive optimizers, decoupled weight decay,
+normalisation, dropout and learning-rate schedules. These techniques promise faster and more robust
+convergence and less sensitivity to hyperparameters, which is exactly what the committee was designed to
+compensate for. We therefore ask whether modern training makes the committee unnecessary, and whether it
+helps networks recover after concept drift. We test three hypotheses:
+\begin{description}
+  \item[H1] Modern optimizers and learning-rate schedules converge faster and reach lower cumulative
+    regret on stationary data.
+  \item[H2] LayerNorm and weight decay improve recovery after concept drift, in line with recent work on
+    loss of plasticity~\cite{lyle2023understanding,dohare2024loss}.
+  \item[H3] With modern training, a single network matches the 15-model EXP3 committee.
+\end{description}
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A tested, vectorised reproduction of NB1, NB2 and NB3 and the three linear baselines, together
+    with the literal and modified importance-weighting variants (Section~\ref{sec:res-repro}).
+    \TODO{One sentence on how close the reproduction is, once the NB2 framing is decided.}
+  \item We find that the paper's $1/P$ importance weighting, although unbiased, saturates SGD-trained
+    sigmoid networks and costs up to \num{accIwNBoneFalse}$\,\to\,$\num{accIwNBoneTrue}\% accuracy. Adam
+    largely tolerates it, and omitting it works best (Section~\ref{sec:iw}).
+  \item \NBpp, a drop-in modernisation with every component switchable, evaluated with leave-one-out,
+    importance-weighting and drift-recovery analyses. The full \NBpp is \emph{worse} than the original on
+    stationary data. Under drift, its decaying learning-rate schedule is the main cause of failure. Without
+    the schedule, \NBpp committees beat the originals under drift on every seed (exploratory, post hoc).
+  \item An analysis showing that NB3's per-arm EXP3 tends to reward models that claim their arm often,
+    rather than models that are right about it.
+  \item Open code, configurations and per-run results, from which every figure, table and number in this
+    paper is regenerated.
+\end{itemize}

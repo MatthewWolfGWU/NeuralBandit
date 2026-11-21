@@ -1,8 +1,37 @@
 \section{Discussion}
 \label{sec:discussion}
-% - What the IW collapse says about the original method (unbiased != stable); why Adam tolerates it.
-% - NB3's EXP3 objective mismatch; possible fixes (reward model quality, update all arms' EXP3s).
-% - Decaying schedules vs drift.
-% - Limitations: one dataset; synthetic drift; selection of the best single cell on the same stream;
-%   NB1++ (not NB2++) used for leave-one-out; untuned ++ composition; regret vs a 93% oracle.
-\TODO{Draft.}
+
+\paragraph{Unbiased is not the same as stable.} Theorem~1 of \cite{allesiardo2014neural} makes the
+importance-weighted update unbiased, but with $\gamma = 0.005$ the rare exploration steps are scaled by
+up to $1400\times$. A sigmoid network trained by SGD cannot absorb steps that large: one of them saturates
+the output and the arm's network stops learning. Adam's per-parameter normalisation divides most of the
+scale back out, which is why the \NBpp rows of Table~\ref{tab:iw} degrade much less. In this problem the
+bias from ignoring the weights is harmless, because every arm is still explored at rate $\gamma/K$ and
+the networks only need to rank arms, not estimate their rewards exactly.
+
+\paragraph{Decaying schedules and drift.} The inverse-square-root schedule was the only component that
+hurt clearly and consistently. A schedule indexed by global time assumes that the target stops moving.
+Under drift the step size keeps shrinking just when the network needs to relearn. Removing it was enough to
+make every \NBpp model recover from every drift. Schedules for non-stationary bandits should instead
+reset on detected change, or be replaced by a constant step size, the setting in which Adam already
+adapts per parameter.
+
+\paragraph{The committee.} The committees exist to hedge over network size and learning rate. Against
+the \NBpp committees, a single well-chosen \NBpp network is as good or better at a fifteenth of the
+cost. The original SGD NB2 remains the most accurate model on stationary data, however. With plain SGD,
+the spread of learning rates in the committee is itself a strong ensemble. NB3 is weaker than NB2 in
+every comparison. Its per-arm EXP3 receives feedback only when its arm is played, so it favours models
+that claim the arm often. Rewarding each per-arm EXP3 with the model's prediction error instead of the
+bandit reward would be a natural fix.
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item We use one data set, and the drift is synthetic: abrupt label rotations.
+  \item The full \NBpp configuration was fixed in advance and not tuned. The no-schedule variant was
+    chosen after seeing the ablation, so it is exploratory.
+  \item The leave-one-out ablation uses NB1++ rather than the committees, to keep the cost manageable.
+  \item The best single network was selected on the evaluation stream, which favours it.
+  \item Regret is measured against a fixed 93\% oracle, as in the original paper, not against the best
+    policy in hindsight.
+  \item Several leave-one-out effects under drift have standard deviations comparable to their means.
+\end{itemize}
