@@ -202,6 +202,8 @@ def step_axis(ax) -> None:
 def kfmt(x, _pos=None) -> str:
     if x == 0:
         return "0"
+    if abs(x) >= 1e6:
+        return f"{x / 1e6:g}M"
     return f"{x / 1e3:g}k" if abs(x) >= 1e3 else f"{x:g}"
 
 
