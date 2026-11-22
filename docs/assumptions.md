@@ -119,7 +119,7 @@ at its default (sgd, no schedule, no norm, no dropout, sigmoid), `PPBank` reprod
 
 | # | Assumption | Rationale |
 |---|---|---|
-| P1 | Implemented in NumPy with hand-written backprop, not PyTorch. A finite-difference test checks every activation × norm × bias combination. | At batch size 1, PyTorch's per-call overhead would make each run roughly 10–40 minutes. |
+| P1 | Implemented in NumPy with hand-written backprop, not PyTorch. A finite-difference test checks every activation × norm × bias combination. | Chosen for speed at batch size 1 on an untested estimate that PyTorch overhead would make runs ~10–40 min. **Measured later (2026-11-21, `scripts/bench_pytorch.py`, 1 thread, NB2 step):** NumPy SGD 70 µs, full ++ 301 µs; PyTorch autograd + optim.SGD 155 µs, autograd + AdamW 248 µs, hand-written PyTorch SGD 58 µs. The estimate was pessimistic: PyTorch on CPU would have been about as fast. |
 | P2 | Optimizer state is per network. Only the played arm's networks step, and Adam's bias correction uses that arm's own step count. | Equivalent to one optimizer per network, where networks with no gradient skip the step. |
 | P3 | Adam is **dense** over the played arm's parameters (`adam_mode: dense`). Inactive input columns keep decaying their moments and moving. `lazy` (LazyAdam/SparseAdam-style) is available, but it only saved ~20% and was not more accurate (NB2++ at 200k: 73.7% vs 74.8%). | Exact Adam is the default. |
 | P4 | Weight decay applies to W1 and W2 only, not to biases or LayerNorm gain/shift. `adam` couples L2 into the gradient; `adamw` decouples it; `sgd` uses L2. | Standard practice. |
