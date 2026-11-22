@@ -16,8 +16,25 @@
   \label{tab:repro}
   \resizebox{\columnwidth}{!}{\gentable{tab_reproduction}}
 \end{table}
-% Text: compare with paper (\num{accDiffPaperNbtwo} etc.), drift ranking, IW collapse.
-\TODO{Draft.}
+Our reproduction recovers the original paper's ranking, and our NB2 is stronger than reported
+(Table~\ref{tab:repro}, Figure~\ref{fig:repro}). NB2 is the best method in both settings: on
+stationary data it reaches \num{accNbtwoStationary}\%, \num{accDiffPaperNbtwo} points above the 76\% reported
+in \cite{allesiardo2014neural}, with the lowest regret of all methods (\num{regretNbtwoStationary}k). NB3
+(\num{accDiffPaperNbthree}), LinUCB (\num{accDiffPaperLinucb}), linear Thompson sampling
+(\num{accDiffPaperLints}) and the Banditron (\num{accDiffPaperBanditron}) all land close to the
+published numbers.
+
+The gap for NB2 comes from importance weighting. Our baseline omits it (Section~\ref{sec:iw}). With
+weights clipped at 10, NB2 reaches \num{accIwNBtwoClipped}\%, close to the published figure, and with the
+literal $1/P$ weights it collapses to \num{accNbtwoiwtrueStationary}\% (NB3: \num{accNbthreeiwtrueStationary}\%).
+The literal algorithm as specified in the paper therefore does not reach the paper's own numbers in our
+implementation. Dropping the weights is both the simplest working variant and the strongest.
+
+Under drift, the neural committees keep their advantage in regret: NB2 (\num{regretNbtwoDrift}k) and NB3
+(\num{regretNbthreeDrift}k) against \num{regretLinucbDrift}k for LinUCB and \num{regretLintsDrift}k for
+linear Thompson sampling. The linear methods' ridge statistics accumulate over the whole stream, so they
+adapt more and more slowly after each rotation. In final accuracy after the last drift, however, LinUCB
+(\num{accLinucbDrift}\%) is level with NB3 (\num{accNbthreeDrift}\%).
 
 \subsection{Original vs. NeuralBandit++ (H1, H2)}
 \begin{figure*}[t]

@@ -27,7 +27,8 @@ helps networks recover after concept drift. We test three hypotheses:
 \begin{itemize}
   \item A tested, vectorised reproduction of NB1, NB2 and NB3 and the three linear baselines, together
     with the literal and modified importance-weighting variants (Section~\ref{sec:res-repro}).
-    \TODO{One sentence on how close the reproduction is, once the NB2 framing is decided.}
+    NB3 and the baselines match the published accuracies, and our NB2 exceeds its published accuracy
+    by \num{accDiffPaperNbtwo} points.
   \item We find that the paper's $1/P$ importance weighting, although unbiased, saturates SGD-trained
     sigmoid networks and costs up to \num{accIwNBoneFalse}$\,\to\,$\num{accIwNBoneTrue}\% accuracy. Adam
     largely tolerates it, and omitting it works best (Section~\ref{sec:iw}).
