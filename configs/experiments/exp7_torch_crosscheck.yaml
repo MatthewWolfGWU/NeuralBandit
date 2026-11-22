@@ -1,0 +1,15 @@
+# Experiment 7 (cross-check): rerun key cells with the PyTorch backend (autograd + torch.optim,
+# bandits/torch_bank.py) and compare with the NumPy results for the same seeds.
+# Originals: NumPy counterparts exp2/nb1, exp1/nb2, exp1/nb3. ++ without schedule: exp3/minus_schedule,
+# exp2b/nb2pp_nosched, exp2b/nb3pp_nosched.
+experiment: exp7_torch_crosscheck
+seeds: 3
+settings: [stationary, drift]
+drift_every: 500000
+runs:
+  - {name: nb1_torch, config: configs/nb1_c25_lr0.1.yaml, set: {params.net.backend: torch}}
+  - {name: nb2_torch, config: configs/nb2.yaml, set: {params.net.backend: torch}}
+  - {name: nb3_torch, config: configs/nb3.yaml, set: {params.net.backend: torch}}
+  - {name: nb1pp_nosched_torch, config: configs/nb1pp.yaml, set: {params.net.backend: torch, params.net.lr_schedule: none}}
+  - {name: nb2pp_nosched_torch, config: configs/nb2pp.yaml, set: {params.net.backend: torch, params.net.lr_schedule: none}}
+  - {name: nb3pp_nosched_torch, config: configs/nb3pp.yaml, set: {params.net.backend: torch, params.net.lr_schedule: none}}

@@ -258,9 +258,9 @@ class PPBank:
             if name == "W1" and not coupled:
                 self._adam_W1(k, nz, grads["W1_nz"], lr_h, c1, c2, wd)
                 continue
-            if name == "W1":  # coupled L2 makes the gradient dense
-                g = wd * P
-                g[:, nz] += grads["W1_nz"]
+            if name == "W1":  # coupled L2 (added below) makes the gradient dense
+                g = np.zeros_like(P)
+                g[:, nz] = grads["W1_nz"]
                 if self.adam_mode == "lazy":
                     raise ValueError("adam_mode='lazy' is not supported with coupled L2 (use adamw)")
             else:
@@ -318,7 +318,16 @@ class PPBank:
 
 
 def make_bank(n_features, n_arms, hidden_sizes, lrs, rng, init_scale=0.5, bias=False, net=None):
-    """Original MLPBank if `net` is empty/None, otherwise a PPBank with those options."""
+    """Original MLPBank if `net` is empty/None, otherwise a PPBank with those options.
+
+    `net.backend: torch` selects the PyTorch re-implementation (bandits/torch_bank.py)
+    with the same options; it is only for cross-checking the NumPy banks.
+    """
+    net = dict(net or {})
+    if net.pop("backend", "numpy") == "torch":
+        from .torch_bank import TorchBank
+
+        return TorchBank(n_features, n_arms, hidden_sizes, lrs, rng, init_scale, bias, **net)
     if not net:
         from .mlp_bank import MLPBank
 
