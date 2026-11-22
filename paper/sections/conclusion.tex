@@ -1,11 +1,14 @@
 \section{Conclusion}
 \label{sec:conclusion}
-We reproduced NeuralBandit and tested whether modern training improves it. \textbf{H1} is not
-supported: on stationary data the fully modernised networks are less accurate than the SGD originals.
-\textbf{H2} is partly supported. Modern training does help after drift, but only once the decaying
-learning-rate schedule is removed: NB2++ without it reaches \num{accNoSchedNbtwoDrift}\% against
-\num{accNbtwoDrift}\% for the original. Weight decay appears to help recovery, although the effect is
-noisy across seeds. LayerNorm has no measurable effect. \textbf{H3} is supported against the modernised committees but not against the original NB2. A
-single \NBpp network matches or beats the \NBpp committees at one fifteenth of the cost. Along the way we
-found that the original importance weighting destabilises SGD training. Code, configurations and results
-are available in the project repository.
+We reproduced NeuralBandit and tested whether modern training improves it.
+\begin{itemize}
+  \item \textbf{H1} is not supported. With all modern techniques on, the networks are less accurate on
+    stationary data.
+  \item \textbf{H2} is partly supported. Modern training helps after drift once the learning-rate
+    schedule is removed (NB2: \num{accNoSchedNbtwoDrift}\% vs.\ \num{accNbtwoDrift}\%), but LayerNorm
+    does not help.
+  \item \textbf{H3} is supported against the modern committees: one modern network does about as well.
+\end{itemize}
+We also found that the original importance weighting makes training unstable, and that leaving it out
+gives better results than the original paper reported. Our code, settings and results are available in the
+project repository.

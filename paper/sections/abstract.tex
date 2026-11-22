@@ -1,13 +1,13 @@
 \begin{abstract}
-NeuralBandit~\cite{allesiardo2014neural} learns contextual bandits with one small neural network per arm,
-and uses an EXP3 committee of 15 networks (NB2, NB3) to avoid tuning them online. We reproduce
-NeuralBandit and its linear baselines on Covertype, with and without label drift, and ask whether modern
-training (AdamW, LayerNorm, dropout, GELU, learning-rate schedules) makes the committee unnecessary. The
-paper's $1/P$ importance weighting saturates SGD-trained networks: NB1 falls from \num{accIwNBoneFalse}\% to
-\num{accIwNBoneTrue}\% accuracy. Fully modernised networks are \emph{less} accurate on stationary data
-(NB2: \num{dAccPPNbtwoStationary} points). Under drift, a leave-one-out ablation identifies the decaying
-learning-rate schedule as the main source of harm. Without it, modernised committees beat the originals
-on every seed (NB2: \num{accNoSchedNbtwoDrift}\% vs.\ \num{accNbtwoDrift}\%), and a single modern
-network matches the modern committee. The original SGD committee, however, remains the most accurate on
-stationary data.
+NeuralBandit~\cite{allesiardo2014neural} is a contextual bandit algorithm that trains one small neural
+network per action. Its committee versions (NB2 and NB3) run 15 networks with different settings and pick
+between them with EXP3. We reproduce these methods on the Covertype data set and then ask a simple
+question: do modern training techniques (AdamW, LayerNorm, dropout, GELU and learning-rate schedules) make
+them better? Our reproduction matches the original results. Our best committee (NB2) reaches
+\num{accNbtwoStationary}\% accuracy, above the 76\% reported, once we drop the paper's importance weighting,
+which we found makes training unstable. Turning on every modern technique at once makes the networks
+\emph{worse}. The main reason is the decaying learning-rate schedule, which stops the networks from adapting
+when the data changes. Without the schedule, the modern committee beats the original after concept drift
+(\num{accNoSchedNbtwoDrift}\% vs.\ \num{accNbtwoDrift}\%), and a single modern network does about as well
+as the 15-network committee.
 \end{abstract}

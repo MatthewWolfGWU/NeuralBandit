@@ -1,58 +1,34 @@
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Data.} Following \cite{allesiardo2014neural}, we use the UCI Covertype data set
-\cite{blackard1999comparative}: 581{,}012 forest cells, each with one of 7 cover types. We split each
-of the 10 continuous attributes into 5 equal-frequency bins, with edges computed on the full data set, and
-one-hot encode the bins. Together with the 4 wilderness-area and 40 soil-type indicators, this gives
-94 binary features. We shuffle the rows once with a fixed seed and replay them as an endless loop, with
-each run starting at a seeded random offset.
+\paragraph{Data.} Like the original paper, we use the UCI Covertype data set
+\cite{blackard1999comparative}. It has 581{,}012 examples, each labelled with one of 7 forest cover types.
+We split each of the 10 numeric features into 5 bins and one-hot encode them. Together with 44 existing
+binary features, this gives 94 binary inputs. The data is shuffled once and then fed to the learner one
+example at a time, looping when it reaches the end.
 
-\paragraph{Protocol.} Every run lasts $2.5 \times 10^6$ steps, about four passes over the data. In the
-\emph{drift} setting we rotate the labels ($1 \to 2, \dots, 7 \to 1$) every $5 \times 10^5$ steps, giving
-four abrupt concept changes per run. Each configuration runs with 10 seeds. Tables report the mean
-$\pm$ standard deviation over seeds. Comparisons between methods are paired by seed, because each seed fixes
-the data stream.
+\paragraph{Stationary and drift settings.} Each run lasts 2.5 million steps. In the \emph{drift} setting we
+shift every label by one class (class 1 becomes 2, \dots, class 7 becomes 1) every 500{,}000 steps. This
+creates four sudden changes per run that the learner must adapt to.
 
-\paragraph{Metrics.}
+\paragraph{Metrics.} We report:
 \begin{itemize}
-  \item \textbf{Regret:} cumulative regret against an oracle with 93\% accuracy,
-    $0.93\,t - \sum_{s \le t} r_s$, as in \cite{allesiardo2014neural}. We also log regret against a
-    perfect classifier, which differs only by a linear term.
-  \item \textbf{Accuracy:} the fraction of correct arms over the last $10^5$ steps.
-  \item \textbf{Recovery time:} for each drift, the number of steps until the rolling 10k-step accuracy
-    returns to within 2 points of its level just before the drift. A drift that does not recover
-    before the next one counts as unrecovered.
+  \item \textbf{Accuracy}: the fraction of correct choices in the last 100{,}000 steps.
+  \item \textbf{Regret}: $0.93\,t$ minus the total reward, as in the original paper. Lower is better.
 \end{itemize}
+Each result is the mean $\pm$ standard deviation over 10 random seeds.
 
-\paragraph{Baselines.}
-\begin{itemize}
-  \item \textbf{LinUCB} \cite{li2010contextual}: disjoint per-arm ridge models with
-    $\alpha = 1 + \sqrt{\ln(2/\delta)/2} = 2.36$ for $\delta = 0.05$.
-  \item \textbf{Linear Thompson sampling} \cite{agrawal2013thompson}: the same ridge models, with
-    posterior scale $v = 0.5$. The theoretical value for our problem ($v \approx 315$) makes the method
-    explore uniformly at random, so it is unusable here. $v = 0.5$ follows from the rewards in
-    $[0,1]$ being $\tfrac12$-sub-Gaussian and was not tuned on this data.
-  \item \textbf{Banditron} \cite{kakade2008efficient}: $\gamma = 0.005$, the exploration rate used for all
-    methods in \cite{allesiardo2014neural}.
-\end{itemize}
+\paragraph{Baselines.} LinUCB with $\alpha = 2.36$, linear Thompson sampling with $v = 0.5$, and the
+Banditron with $\gamma = 0.005$.
 
-\paragraph{Experiments.} Each experiment serves one hypothesis:
-\begin{description}
-  \item[E1 Reproduction.] NB2, NB3 and the three linear baselines, stationary and drift
-    (Section~\ref{sec:res-repro}).
-  \item[E2 Original vs.\ \NBpp (H1, H2).] NB1, NB2 and NB3, each in its original and full \NBpp form.
-  \item[E3 Leave-one-out.] Starting from full NB1++, we remove one component at a time: AdamW (replaced by
-    SGD at the original learning rate), weight decay, the LR schedule, LayerNorm, dropout, and GELU
-    (replaced by sigmoid). We use NB1 rather than the committees to keep the cost manageable.
-  \item[E4 Importance weighting.] Literal, none and clipped, for NB1 and NB2, original and \NBpp, on
-    stationary data. For NB2++ we also weight every model by the committee's mixture probability
-    instead of its own.
-  \item[E5 Single network vs.\ committee (H3).] We screen all 15 grid cells as standalone NB1++ models
-    (3 seeds) and rerun the best one with 10 seeds. The screening uses the same data stream as the
-    evaluation, so this comparison is optimistic for the single network.
-  \item[E6 Drift recovery (H2).] Recovery times computed from the drift runs above.
-\end{description}
-After E3 showed that the learning-rate schedule hurt most under drift, we added one \emph{post hoc}
-experiment: NB2++ and NB3++ without the schedule (E2b). We report it separately and treat it as
-exploratory, because the variant was chosen after seeing results.
+\paragraph{Experiments.}
+\begin{enumerate}
+  \item Reproduce the original results.
+  \item Compare the original methods with full \NBpp (H1, H2).
+  \item Remove one \NBpp technique at a time, to see which ones help.
+  \item Compare different importance-weighting choices.
+  \item Compare the best single \NBpp network with the committees (H3).
+\end{enumerate}
+Experiment 3 showed that the learning-rate schedule was the biggest problem. We therefore added one more
+run that we had not planned: the \NBpp committees without the schedule. We point this out because the
+experiment was chosen after we saw the earlier results.

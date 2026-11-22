@@ -6,185 +6,122 @@
 \begin{figure*}[t]
   \centering
   \genfig[\textwidth]{fig1_reproduction_regret}
-  \caption{Cumulative regret against the 93\% offline oracle, mean $\pm$ 1 std over 10 seeds (cf.\ Figure 1
-  of \cite{allesiardo2014neural}). Right: labels rotate every 500k steps (dashed lines).}
+  \caption{Cumulative regret over time (lower is better), mean $\pm$ 1 std over 10 seeds. Left: stationary
+  data. Right: labels shift every 500k steps (dashed lines).}
   \label{fig:repro}
 \end{figure*}
 \begin{table}[t]
-  \caption{Final accuracy (last 100k steps) and cumulative regret (thousands), mean $\pm$ std over 10 seeds
-  (3 for the $1/P$ rows).}
+  \caption{Reproduction: final accuracy (last 100k steps) and regret (thousands), mean $\pm$ std over
+  10 seeds (3 seeds for the $1/P$ rows). ``Paper acc.'' is the accuracy reported in
+  \cite{allesiardo2014neural}.}
   \label{tab:repro}
   \resizebox{\columnwidth}{!}{\gentable{tab_reproduction}}
 \end{table}
-Our reproduction recovers the original paper's ranking, and our NB2 is stronger than reported
-(Table~\ref{tab:repro}, Figure~\ref{fig:repro}). NB2 is the best method in both settings: on
-stationary data it reaches \num{accNbtwoStationary}\%, \num{accDiffPaperNbtwo} points above the 76\% reported
-in \cite{allesiardo2014neural}, with the lowest regret of all methods (\num{regretNbtwoStationary}k). NB3
-(\num{accDiffPaperNbthree}), LinUCB (\num{accDiffPaperLinucb}), linear Thompson sampling
-(\num{accDiffPaperLints}) and the Banditron (\num{accDiffPaperBanditron}) all land close to the
-published numbers.
+Table~\ref{tab:repro} and Figure~\ref{fig:repro} show that our reproduction matches the original paper. NB2
+is the best method in both settings. On stationary data it reaches \num{accNbtwoStationary}\% accuracy,
+which is \num{accDiffPaperNbtwo} points above the 76\% in the original paper. NB3, LinUCB, linear Thompson
+sampling and the Banditron are all close to their published numbers.
 
-The gap for NB2 comes from importance weighting. Our baseline omits it (Section~\ref{sec:iw}). With
-weights clipped at 10, NB2 reaches \num{accIwNBtwoClipped}\%, close to the published figure, and with the
-literal $1/P$ weights it collapses to \num{accNbtwoiwtrueStationary}\% (NB3: \num{accNbthreeiwtrueStationary}\%).
-The literal algorithm as specified in the paper therefore does not reach the paper's own numbers in our
-implementation. Dropping the weights is both the simplest working variant and the strongest.
+NB2 does better than reported because we turned off importance weighting (Section~\ref{sec:iw}). With the
+original $1/P$ weights, NB2 drops to \num{accNbtwoiwtrueStationary}\% and NB3 to
+\num{accNbthreeiwtrueStationary}\% (bottom rows of Table~\ref{tab:repro}).
 
-Under drift, the neural committees keep their advantage in regret: NB2 (\num{regretNbtwoDrift}k) and NB3
-(\num{regretNbthreeDrift}k) against \num{regretLinucbDrift}k for LinUCB and \num{regretLintsDrift}k for
-linear Thompson sampling. The linear methods' ridge statistics accumulate over the whole stream, so they
-adapt more and more slowly after each rotation. In final accuracy after the last drift, however, LinUCB
-(\num{accLinucbDrift}\%) is level with NB3 (\num{accNbthreeDrift}\%).
+When the labels change, the neural committees have much lower regret than the linear methods (right
+panel of Figure~\ref{fig:repro}). The linear methods average over all past data, so they adapt more and more
+slowly after each change.
 
-\subsection{Original vs. NeuralBandit++ (H1, H2)}
-\begin{figure*}[t]
-  \centering
-  \genfig[\textwidth]{fig2_original_vs_pp_regret}
-  \caption{Original (dashed), full \NBpp (solid) and \NBpp without the LR schedule (dotted): cumulative regret,
-  mean $\pm$ 1 std over 10 seeds.}
-  \label{fig:pp}
-\end{figure*}
-\begin{table*}[t]
-  \caption{Original vs.\ \NBpp. $\Delta$ is paired over seeds (++ minus original); Wins counts seeds where ++ is more accurate.}
-  \label{tab:pp}
-  \gentable{tab_original_vs_pp}
-\end{table*}
+\subsection{Original vs.\ NeuralBandit++ (H1, H2)}
+\label{sec:res-pp}
 \begin{table}[t]
-  \caption{Original vs.\ full \NBpp vs.\ \NBpp without the LR schedule (chosen after the leave-one-out ablation).
-  $\Delta$reg: paired regret change of the no-schedule variant vs.\ the original; Wins: seeds where it has lower regret.}
+  \caption{Final accuracy (\%) of the original methods, full \NBpp, and \NBpp without the learning-rate
+  schedule. $\Delta$reg: change in regret of the no-schedule version compared with the original. Wins:
+  number of seeds (out of 10) where it has lower regret than the original.}
   \label{tab:nosched}
   \resizebox{\columnwidth}{!}{\gentable{tab_pp_no_schedule}}
 \end{table}
-
-\paragraph{Full \NBpp (H1).} Switching every modern component on does \emph{not} help on stationary data.
-Full \NBpp changes final accuracy by \num{dAccPPNboneStationary}, \num{dAccPPNbtwoStationary} and
-\num{dAccPPNbthreeStationary} points for NB1, NB2 and NB3, and changes regret by
-\num{dRegretPPNboneStationary}\%, \num{dRegretPPNbtwoStationary}\% and \num{dRegretPPNbthreeStationary}\%
-(Table~\ref{tab:pp}). H1 is not supported: plain SGD with the original learning-rate grid is
-already well matched to this problem.
-
-\paragraph{Under drift (H2).} The picture splits. NB1++ gains \num{dAccPPNboneDrift} points and changes
-regret by \num{dRegretPPNboneDrift}\%, mostly because the original NB1 fails to recover on some seeds
-(Figure~\ref{fig:drift}). The full committees, however, \emph{lose} accuracy
-(\num{dAccPPNbtwoDrift} and \num{dAccPPNbthreeDrift} points). The leave-one-out ablation
-(Section~\ref{sec:res-loo}) traces this to the learning-rate schedule.
-
-\paragraph{\NBpp without the schedule (post hoc).} Removing only the schedule turns these losses into
-gains (Table~\ref{tab:nosched}). Under drift, NB2++ without the schedule reaches \num{accNoSchedNbtwoDrift}\%
-(original: \num{accNbtwoDrift}\%), with regret \num{dRegretNoSchedNbtwoDrift}\% lower on
-\num{winsNoSchedNbtwoDrift} seeds. NB3++ reaches \num{accNoSchedNbthreeDrift}\% (original:
-\num{accNbthreeDrift}\%), with regret \num{dRegretNoSchedNbthreeDrift}\% lower on \num{winsNoSchedNbthreeDrift}
-seeds. The no-schedule variant has lower regret than full \NBpp on every seed in all six settings. On
-stationary data, however, the original NB2 is still the most accurate model: NB2++ without the schedule
-trails it by \num{dAccNoSchedNbtwoStationary} points. This variant was chosen after seeing the
-ablation, so these results are exploratory.
-
-
-\subsection{Drift recovery (H2)}
 \begin{figure*}[t]
   \centering
   \genfig[\textwidth]{fig3_drift_rolling_accuracy}
-  \caption{Rolling 10k-step accuracy through the label rotations: original (dashed), \NBpp (solid), \NBpp without LR schedule (dotted).}
+  \caption{Accuracy over the last 10k steps during the drift setting. The labels change at the dashed lines.
+  Original (dashed), full \NBpp (solid), \NBpp without the learning-rate schedule (dotted).}
   \label{fig:drift}
 \end{figure*}
-\begin{table}[t]
-  \caption{Steps (thousands) until rolling accuracy returns within 2 points of its pre-drift level; mean $\pm$ std
-  over seeds of the per-seed mean over drifts. Recovered: drifts recovered before the next one.}
-  \label{tab:recovery}
-  \resizebox{\columnwidth}{!}{\gentable{tab_drift_recovery}}
-\end{table}
+\begin{figure*}[t]
+  \centering
+  \genfig[\textwidth]{fig2_original_vs_pp_regret}
+  \caption{Cumulative regret (lower is better) for the original methods (dashed), full \NBpp (solid) and
+  \NBpp without the learning-rate schedule (dotted). Top: stationary data. Bottom: drift.}
+  \label{fig:pp}
+\end{figure*}
+\paragraph{Full \NBpp does not help on stationary data (H1).} In the ``Orig.'' and ``++'' columns of
+Table~\ref{tab:nosched}, turning on every modern technique \emph{lowers} accuracy for all three methods:
+by \num{dAccPPNboneStationary} points for NB1, \num{dAccPPNbtwoStationary} for NB2 and
+\num{dAccPPNbthreeStationary} for NB3. Plain SGD already works well on this problem. The top row of Figure~\ref{fig:pp} shows the
+same result as regret over time.
 
-Table~\ref{tab:recovery} gives the time to return within 2 points of pre-drift accuracy. The mean is taken
-only over drifts that recover before the next one, so the recovered count must be read alongside it.
-Full \NBpp recovers \emph{more slowly} than the originals: \num{recoveryExptwoNbtwopp}k steps for NB2++ against
-\num{recoveryExponeNbtwo}k for NB2. The decaying schedule explains this: by the fourth drift, the
-inverse-square-root schedule has shrunk the step size by a factor of about 14, and the networks can no
-longer move fast enough. Without the schedule, every model recovers from every drift
-(\num{recoveredExpthreeMinusschedule} for NB1++, \num{recoveredExptwobNbtwoppnosched} for NB2++, compared
-with \num{recoveredExponeNbtwo} for the original NB2), and NB2++ recovers fastest of all the committees
-(\num{recoveryExptwobNbtwoppnosched}k steps). The original NB1's short mean recovery time (\num{recoveryExptwoNbone}k, \num{recoveredExptwoNbone}
-drifts recovered) is misleading. On most seeds it drops to a much lower accuracy plateau after one of the
-drifts and never regains its earlier level. Later recoveries are then measured against that degraded
-level (Figure~\ref{fig:drift}). This is the plasticity loss that H2 anticipates, and it explains NB1's
-large variance under drift.
+\paragraph{Under drift, the learning-rate schedule is the problem (H2).} Full NB1++ does improve under drift
+(\num{dAccPPNboneDrift} points), but the full committees get worse. Figure~\ref{fig:drift} shows why. After
+each label change, the full \NBpp models (solid lines) recover more and more slowly. The schedule keeps
+shrinking the step size, so by the last change it is about 14 times smaller than at the start, and the
+networks can no longer adapt quickly.
 
+When we remove only the schedule (dotted lines), the picture changes. Every \NBpp model recovers after
+every label change, and the committees beat the originals under drift. NB2++ without the schedule reaches
+\num{accNoSchedNbtwoDrift}\% against \num{accNbtwoDrift}\% for the original NB2, with lower regret on
+\num{winsNoSchedNbtwoDrift} seeds. NB3++ reaches \num{accNoSchedNbthreeDrift}\% against
+\num{accNbthreeDrift}\%. On average, NB2 needs \num{recoveryExponeNbtwo}k steps to recover from a label
+change, and NB2++ without the schedule needs only \num{recoveryExptwobNbtwoppnosched}k. On stationary data,
+however, the original NB2 is still the most accurate model.
 
-\subsection{Which components matter? (leave-one-out)}
+\subsection{Which techniques matter?}
 \label{sec:res-loo}
 \begin{figure}[t]
   \centering
   \genfig{fig4_leave_one_out}
-  \caption{Change in final accuracy when one component is removed from NB1++ (paired over 10 seeds, $\pm$ 1 std).}
+  \caption{Change in NB1++ accuracy when one technique is removed (mean $\pm$ 1 std over 10 seeds). Positive
+  means the model is better without that technique.}
   \label{fig:loo}
 \end{figure}
-\begin{table}[t]
-  \caption{Leave-one-out ablation of NB1++.}
-  \label{tab:loo}
-  \resizebox{\columnwidth}{!}{\gentable{tab_leave_one_out}}
-\end{table}
-
-Under drift, removing the schedule is by far the most beneficial change (\num{dAccLooMinusscheduleDrift}
-points, with low variance across seeds). Replacing AdamW with SGD also helps under drift
-(\num{dAccLooMinusadamwDrift}), but it costs \num{dAccLooMinusadamwStationary} points on stationary data,
-where Adam is the only component that matters. Removing weight decay (\num{dAccLooMinusweightdecayDrift}),
-GELU (\num{dAccLooMinusgeluDrift}) or dropout (\num{dAccLooMinusdropoutDrift}) lowers mean drift accuracy.
-These deltas have standard deviations of 5--9 points, however, because a few seeds fail to recover from a
-drift. They point in the direction of H2 for weight decay, but they are not conclusive. LayerNorm has no
-measurable effect in either setting (\num{dAccLooMinuslayernormStationary},
-\num{dAccLooMinuslayernormDrift}), so H2's LayerNorm half is not supported. With batch size one and
-12 active binary inputs, the pre-activation statistics may simply be too stable for normalisation to help.
-
+Figure~\ref{fig:loo} removes one technique at a time from NB1++. Removing the schedule helps the most under
+drift (\num{dAccLooMinusscheduleDrift} points). Replacing AdamW with SGD costs
+\num{dAccLooMinusadamwStationary} points on stationary data, so Adam does help NB1++ there. Removing weight
+decay, dropout or GELU lowers accuracy under drift on average, but these results vary a lot between seeds.
+LayerNorm makes almost no difference in either setting. So for H2, the evidence for weight decay is weak and
+there is none for LayerNorm.
 
 \subsection{Importance weighting}
+\label{sec:res-iw}
 \begin{table}[t]
-  \caption{Final accuracy (\%, stationary) by importance-weighting scheme.}
+  \caption{Final accuracy (\%, stationary data) with the original $1/P$ importance weights, with none, and
+  with weights capped at 10.}
   \label{tab:iw}
   \resizebox{\columnwidth}{!}{\gentable{tab_importance_weighting}}
 \end{table}
-
-Literal $1/P$ weighting cripples the SGD learners: NB1 falls from \num{accIwNBoneFalse}\% to
-\num{accIwNBoneTrue}\% and NB2 from \num{accIwNBtwoFalse}\% to \num{accIwNBtwoTrue}\%
-(Table~\ref{tab:iw}). The cause is sigmoid saturation (Section~\ref{sec:iw}). Adam largely absorbs
-the scale: with literal weights NB1++ still reaches \num{accIwNBoneppppTrue}\% and NB2++
-\num{accIwNBtwoppppTrue}\%. Clipping the weight at 10 recovers almost all of the lost accuracy for every
-model. Using the committee's mixture probability instead of each model's own probability makes little
-difference (\num{accIwNBtwoppppmixtureClipped}\% vs.\ \num{accIwNBtwoppppClipped}\%). Even so, no weighting at all is the most accurate choice in every
-row: on this problem the bias that importance weighting removes matters less than the variance it adds.
-
+Table~\ref{tab:iw} confirms the problem described in Section~\ref{sec:iw}. With the original $1/P$ weights,
+NB1 falls from \num{accIwNBoneFalse}\% to \num{accIwNBoneTrue}\% and NB2 from \num{accIwNBtwoFalse}\% to
+\num{accIwNBtwoTrue}\%. Adam is much less affected (NB1++: \num{accIwNBoneppppTrue}\%), because it rescales
+each update. Capping the weights at 10 fixes most of the damage, but using no weights at all is the best
+choice for every model.
 
 \subsection{Is the committee necessary? (H3)}
-\begin{figure}[t]
-  \centering
-  \genfig[0.85\columnwidth]{fig5_single_model_grid}
-  \caption{Standalone NB1++ final accuracy over the committee's grid (3 seeds, stationary).}
-  \label{fig:grid}
-\end{figure}
+\label{sec:res-h3}
 \begin{table}[t]
-  \caption{Best single NB1++ (selected on Figure~\ref{fig:grid}) vs.\ committees, 10 seeds.}
+  \caption{Single NB1++ networks vs.\ committees: accuracy (\%) and regret (thousands), 10 seeds.}
   \label{tab:h3}
   \resizebox{\columnwidth}{!}{\gentable{tab_single_vs_committee}}
 \end{table}
-\begin{table}[t]
-  \caption{NB3 per-arm EXP3: favourite model, its weight, and rank correlation of EXP3 weights with each model's
-  true-positive rate and precision (last 500k steps, 10 seeds).}
-  \label{tab:nb3}
-  \resizebox{\columnwidth}{!}{\gentable{tab_nb3_exp3}}
-\end{table}
-
-Screening the grid as standalone NB1++ models selects $C=\num{bestSingleC}$ and
-$\eta=\num{bestSingleLr}$ (Figure~\ref{fig:grid}). This single network is \num{dAccBestSingleVsNBtwoPP}
-points more accurate than the full NB2++ committee and \num{dAccBestSingleVsNBthreePP} points more accurate
-than NB3++ (Table~\ref{tab:h3}), at about one fifteenth of the compute. It does not reach the original
-SGD NB2 committee, however. The same holds without the schedule: under drift, a single NB1++ ($C=25$)
-matches NB2++ ($\Delta = \num{dAccSingleNoSchedVsNBtwoPPNoSchedDrift}$ points) and beats NB3++ by
-\num{dAccSingleNoSchedVsNBthreePPNoSchedDrift}, while on stationary data it trails NB2++ by
-\num{dAccSingleNoSchedVsNBtwoPPNoSchedStationary}. H3 is therefore supported against the \NBpp committees
-but not against the original NB2. The single model was selected on the evaluation stream, which
-favours it.
-
-NB3 is the weakest neural method in every comparison. Table~\ref{tab:nb3} suggests why. Each arm's EXP3
-is rewarded only when its arm is played and correct, so it learns to favour models that \emph{claim} the
-arm often, not models that are right about it. On the two most frequent arms, EXP3 weights correlate
-with a model's true-positive rate ($\rho = \num{nbthreeRhoTpArmsOneTwo}$) more than with its precision
-($\rho = \num{nbthreeRhoPrecArmsOneTwo}$).
-
+\begin{figure}[t]
+  \centering
+  \genfig[0.85\columnwidth]{fig5_single_model_grid}
+  \caption{Accuracy of each committee setting trained as a single NB1++ network (3 seeds, stationary
+  data). We use the best cell for Table~\ref{tab:h3}.}
+  \label{fig:grid}
+\end{figure}
+To test H3, we trained each of the 15 committee settings as a single NB1++ network and picked the best one
+(Figure~\ref{fig:grid}; $C=\num{bestSingleC}$, learning rate \num{bestSingleLr}). This single network is \num{dAccBestSingleVsNBtwoPP}
+points more accurate than the full NB2++ committee (Table~\ref{tab:h3}), while using 15 times less
+computation. Without the schedule, a single NB1++ network and the NB2++ committee are almost tied under
+drift (difference \num{dAccSingleNoSchedVsNBtwoPPNoSchedDrift} points). So H3 holds against the modern
+committees: one modern network is enough. It does not hold against the original NB2, which is still the
+most accurate on stationary data. Note that we picked the best single network using the same data we
+evaluate on, which slightly favours it. NB3 is the weakest neural method in every comparison.

@@ -1,36 +1,22 @@
-\section{Background and Related Work}
+\section{Background}
 \label{sec:background}
 
-\paragraph{Contextual bandits.} At each step a learner observes a context, chooses one of $K$ actions,
-and observes the reward of that action only. Performance is measured by cumulative regret against a
-reference policy. Linear methods assume that each arm's expected reward is linear in the context. LinUCB
-\cite{li2010contextual} adds an upper-confidence bonus to a ridge-regression estimate. Linear Thompson
-sampling \cite{agrawal2013thompson} samples from a Gaussian posterior over the same estimate. The
-Banditron \cite{kakade2008efficient} adapts the multiclass perceptron to bandit feedback with
-$\varepsilon$-greedy exploration. EXP3 \cite{auer2002nonstochastic} handles adversarial rewards with
-exponential weights. It is the building block NB2 and NB3 use to choose among expert networks.
+\paragraph{Contextual bandits.} At each step the learner sees a context, picks one of $K$ actions (arms),
+and receives a reward for that arm only. We measure performance with \emph{regret}: how much reward the
+learner lost compared with a reference policy. Common baselines are LinUCB \cite{li2010contextual},
+linear Thompson sampling \cite{agrawal2013thompson} and the Banditron \cite{kakade2008efficient}. All
+three assume the reward is a linear function of the context. EXP3 \cite{auer2002nonstochastic} is a bandit
+algorithm for choosing among a fixed set of options. NeuralBandit uses it to choose among its networks.
 
-\paragraph{Neural contextual bandits.} Allesiardo et al.~\cite{allesiardo2014neural} were among the
-first to use neural networks as reward models in contextual bandits. They propose one network per arm
-trained online by SGD (NB1), and two EXP3 committees that remove the need to choose the network size and
-learning rate in advance (NB2, NB3). Later work pairs neural feature extractors with principled
-exploration: NeuralLinear and other approximate-Bayesian methods for Thompson sampling
-\cite{riquelme2018deep}, and NeuralUCB, which builds confidence bounds from the network's gradient
-features \cite{zhou2020neural}. We keep the original $\varepsilon$-greedy exploration and ask a narrower
-question: does the way the networks are \emph{trained} matter?
+\paragraph{Neural bandits.} NeuralBandit~\cite{allesiardo2014neural} was one of the first methods to use
+neural networks for contextual bandits. Later methods such as NeuralLinear \cite{riquelme2018deep} and
+NeuralUCB \cite{zhou2020neural} focus on better exploration. We keep NeuralBandit's simple exploration and
+focus only on how the networks are trained.
 
-\paragraph{Modern training of small networks.} Since 2014, standard practice for training neural
-networks has moved from plain SGD to adaptive optimizers such as Adam \cite{kingma2015adam} and AdamW
-\cite{loshchilov2019decoupled}, which decouples weight decay from the adaptive step. It also routinely
-adds normalisation \cite{ba2016layer}, dropout \cite{srivastava2014dropout}, smooth activations such as GELU
-\cite{hendrycks2016gaussian}, and decaying learning-rate schedules \cite{loshchilov2017sgdr,vaswani2017attention}.
-These techniques were mostly developed for large mini-batch training on fixed data sets. Our setting is
-different: batch size one, a non-stationary stream, and gradient steps rescaled by importance weights of
-up to $1400\times$.
-
-\paragraph{Plasticity under non-stationarity.} Networks trained on a changing objective gradually lose
-their ability to fit new targets \cite{lyle2023understanding,dohare2024loss}. Proposed causes include
-saturated units, growing weight norms, and shrinking effective step sizes. Normalisation and weight
-decay are among the mitigations studied. This motivates H2. It also suggests a specific risk: a decaying
-learning-rate schedule shrinks the step size permanently, which is exactly what a learner facing
-concept drift cannot afford.
+\paragraph{Modern training.} The techniques we test are the Adam \cite{kingma2015adam} and AdamW
+\cite{loshchilov2019decoupled} optimizers, LayerNorm \cite{ba2016layer}, dropout
+\cite{srivastava2014dropout}, the GELU activation \cite{hendrycks2016gaussian}, and learning-rate schedules
+that lower the step size over time \cite{vaswani2017attention}. Recent work shows that networks trained on
+changing data can gradually lose their ability to learn new things, which is called \emph{loss of
+plasticity} \cite{lyle2023understanding,dohare2024loss}. This is why we also test the networks on data that
+changes over time.
