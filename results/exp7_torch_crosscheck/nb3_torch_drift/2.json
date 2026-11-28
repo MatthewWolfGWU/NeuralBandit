@@ -1,0 +1,60 @@
+{
+  "config": {
+    "env": {
+      "data": "data/processed/covertype_94.npz",
+      "horizon": 2500000,
+      "drift_every": 500000
+    },
+    "log_every": 1000,
+    "save_state_seeds": [
+      0
+    ],
+    "params": {
+      "hidden": [
+        1,
+        5,
+        25,
+        50,
+        100
+      ],
+      "lr": [
+        0.01,
+        0.1,
+        1.0
+      ],
+      "gamma": 0.005,
+      "gamma_model": 0.1,
+      "init_scale": 0.5,
+      "bias": false,
+      "importance_weighting": false,
+      "iw_prob": "model",
+      "net": {
+        "backend": "torch"
+      }
+    },
+    "name": "exp7_torch_crosscheck/nb3_torch_drift",
+    "algorithm": "nb3"
+  },
+  "seed": 2,
+  "offset": 144133,
+  "git": {
+    "commit": "c4ba1790690488a32baaf6c38bd61a746e4be572",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "summary": {
+    "steps": 2500000,
+    "cumulative_reward": 1532549,
+    "regret_oracle93": 792451.0,
+    "regret_perfect": 967451.0,
+    "final_accuracy": 0.6628,
+    "wall_seconds": 4884.4310845599975,
+    "us_per_step": 1953.772433823999,
+    "recovery_times": [
+      278643.0,
+      118576.0,
+      480326.0,
+      358095.0
+    ]
+  }
+}

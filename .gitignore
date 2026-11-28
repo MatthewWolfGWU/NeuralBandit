@@ -10,3 +10,4 @@ results/**/*.pkl
 results/**/_logs/
 configs/experiments/exp5b_best_single.yaml
 paper/build/
+results/*.log
