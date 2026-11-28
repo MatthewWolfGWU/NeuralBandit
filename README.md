@@ -111,9 +111,20 @@ resumes it: completed runs are skipped. Experiment design decisions are E1–E7 
 `python run.py --config configs/nb2.yaml --seed 0 --set params.net.backend='"torch"'`.
 `tests/test_torch_bank.py` checks that it matches the NumPy banks to 1e-10 from the same initial
 weights. It is ~5x slower per step than NumPy (1.4 ms vs 0.3 ms for NB2++), so it is not used for the
-main results. `configs/experiments/exp7_torch_crosscheck.yaml` (36 runs, ~3.5–5.5 h on 8 cores) is
-defined but has not been run. `scripts/bench_pytorch.py` times one NB2 step in several NumPy and
-PyTorch styles.
+main results. `scripts/bench_pytorch.py` times one NB2 step in several NumPy and PyTorch styles.
+
+`configs/experiments/exp7_torch_crosscheck.yaml` reruns NB1/2/3 and NB1/2/3++ (no LR schedule) with
+the PyTorch backend: 36 runs, 3 seeds, stationary and drift. The measured wall time was 5.0 h with 12
+workers. Compare the results with the NumPy runs on the same seeds with:
+
+```bash
+python scripts/run_experiment.py configs/experiments/exp7_torch_crosscheck.yaml --workers 12
+python scripts/compare_torch.py
+```
+
+Result: NB1 is bit-identical to NumPy after 2.5M steps (stationary and drift). The committees diverge
+after a few steps, because EXP3 sampling amplifies float rounding differences, but they land within
+the seed-to-seed spread of the NumPy runs. This is an exploration only; it is not in the paper.
 
 ## Figures and tables
 
