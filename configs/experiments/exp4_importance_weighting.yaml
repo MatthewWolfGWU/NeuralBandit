@@ -1,5 +1,5 @@
 # Experiment 4: importance-weighting ablation (true | false | clipped), original vs ++,
-# on NB1 and NB2, stationary only. Also the IW probability choice (CLAUDE.md ambiguity 1).
+# on NB1 and NB2, stationary only. Also the IW probability choice (project spec, ambiguity 1).
 # Cells already covered elsewhere and not rerun:
 #   NB1 original false   -> exp2_original_vs_pp/nb1
 #   NB1++ clipped        -> exp2_original_vs_pp/nb1pp

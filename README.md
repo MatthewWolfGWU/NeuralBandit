@@ -1,7 +1,41 @@
 # NeuralBandit++
 
 Reproduction and extension of Allesiardo, Féraud & Bouneffouf (2014),
-*A Neural Networks Committee for the Contextual Bandit Problem* (arXiv:1409.8191).
+*A Neural Networks Committee for the Contextual Bandit Problem*
+([arXiv:1409.8191](https://arxiv.org/abs/1409.8191)).
+
+**Paper:** [`paper/NeuralBanditPP.pdf`](paper/NeuralBanditPP.pdf) (6 pages, ACM `sigconf`).
+
+## Results in brief
+
+- **Reproduction.** NB3, LinUCB, linear Thompson sampling and the Banditron land within about 2 points of the
+  original paper. NB2 reaches 81.4% (paper: 76%) because we turn off the 1/P importance weights, which
+  make single SGD steps up to ~1,400x too large; with them NB2 drops to ~62–64%.
+- **H1 (modern training helps on stationary data): not supported.** Turning on AdamW, an inverse-sqrt
+  LR schedule, LayerNorm, dropout and GELU lowers accuracy for NB1, NB2 and NB3.
+- **H2 (modern training helps after drift): partly.** The decaying LR schedule is what hurts under drift.
+  Without it, NB2++ beats NB2 under drift (75.3% vs 70.9%, lower regret on 10/10 seeds) and recovers
+  faster after each label change. LayerNorm has no measurable effect.
+- **H3 (one network replaces the committee): yes against the ++ committees, no against the original NB2,**
+  which is still the most accurate model on stationary data.
+
+## Repository layout
+
+```
+data/prepare_covertype.py   download + encode Covertype -> data/processed/covertype_94.npz
+env/                        looping stream with label-rotation drift; metrics (regret, accuracy, recovery)
+bandits/                    NB1/NB2/NB3, EXP3, NeuralBandit++ network bank (nbpp.py), LinUCB, linear TS,
+                            Banditron; optional PyTorch backend (torch_bank.py)
+configs/                    one YAML per algorithm; configs/experiments/ = one file per experiment
+run.py                      one run:  python run.py --config configs/nb2.yaml --seed 0
+scripts/                    experiment runner, full sweep (run_all.sh), paper build, PyTorch comparison
+analysis/make_figures.py    results/ -> figures/ and tables/ (every number in the paper)
+results/                    per-run summaries (<seed>.json); per-step data is not in git (see below)
+figures/, tables/           generated outputs used by the paper
+paper/                      LaTeX source and the built PDF
+docs/assumptions.md         every interpretation of, and deviation from, the original paper
+tests/                      pytest suite
+```
 
 ## Setup
 
@@ -11,6 +45,8 @@ Python 3.11.
 conda create -n neuralbandit --override-channels -c conda-forge python=3.11
 conda activate neuralbandit
 pip install -r requirements.txt
+# optional, only for the PyTorch cross-check backend:
+pip install -r requirements-torch.txt --extra-index-url https://download.pytorch.org/whl/cpu
 ```
 
 The paper is built with [Tectonic](https://tectonic-typesetting.github.io/) 0.17.0, a self-contained
@@ -62,7 +98,6 @@ are the reproduction baseline without it; see `docs/assumptions.md` A5. Set
 | NB3 (15 models) | ~94 | ~4 min |
 | LinUCB / linear TS | ~32 | ~80 s |
 | Banditron | ~11 | ~30 s |
-
 | NB1++ (full) | ~94 | ~4 min |
 | NB2++ / NB3++ (full) | ~325 | ~13.5 min |
 
@@ -97,6 +132,7 @@ HORIZON=3000 OUT=/tmp/smoke scripts/run_all.sh       # ~1 min end-to-end smoke t
 | exp5_single_vs_committee (+ exp5b) | H3 | 45 (+20) | ~2.5 h (+1.3 h) |
 | exp2b_pp_no_schedule | H1, H2 (post hoc) | 40 | ~9 h |
 | exp6 drift recovery | H2 | analysis only | 0 |
+| exp7_torch_crosscheck | exploration (not in paper) | 36 | ~57 h (5.0 h wall, 12 workers) |
 
 The full sweep takes ~46 CPU-hours. On the 8-core dev laptop the measured wall time was 9.3 h for
 exp1–exp5b plus 3.3 h for exp2b (committee runs are memory-bandwidth bound, ~3.3x effective speedup).
@@ -125,6 +161,15 @@ python scripts/compare_torch.py
 Result: NB1 is bit-identical to NumPy after 2.5M steps (stationary and drift). The committees diverge
 after a few steps, because EXP3 sampling amplifies float rounding differences, but they land within
 the seed-to-seed spread of the NumPy runs. This is an exploration only; it is not in the paper.
+
+## Result data
+
+Git holds each run's summary (`results/<experiment>/<run>/<seed>.json`: resolved config, seed, offset,
+git commit, final metrics). The per-step files that `analysis/make_figures.py` reads (`.csv`, `.npz`,
+`.pkl`, ~1.3 GB in total) are not in git. To regenerate the figures, either get the archived `results/`
+directory from the author, or rerun the sweep with `scripts/run_all.sh` (~46 CPU-hours; every run is
+deterministic given its config and seed). The committed `figures/` and `tables/` are the outputs used in
+the paper.
 
 ## Figures and tables
 
@@ -156,11 +201,12 @@ For a quick end-to-end check:
 
 ## Paper
 
-`paper/main.tex` (ACM `sigconf`) pulls every figure from `figures/` and every table and quoted number from
+The built paper is committed as `paper/NeuralBanditPP.pdf`. `paper/main.tex` (ACM `sigconf`) pulls every figure from `figures/` and every table and quoted number from
 `tables/`, so nothing is typed by hand. Missing assets show as boxed placeholders, so a draft still compiles.
 
 ```bash
 scripts/build_paper.sh                 # -> paper/build/main.pdf (set TECTONIC=... if it is not on PATH)
+cp paper/build/main.pdf paper/NeuralBanditPP.pdf   # refresh the committed copy
 FIGURES=1 scripts/build_paper.sh       # regenerate figures/tables from results/ first
 ```
 

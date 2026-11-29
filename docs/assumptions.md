@@ -27,7 +27,7 @@ Do not change these silently; flag any change in the commit message and here.
 |---|---|---|
 | M1 | "Accuracy" is the mean reward of the arm actually played, exploration included. It is **not** the greedy argmax prediction. | The paper reports the "classification rate" of predictions made online. With γ = 0.005, the difference is at most about 0.5 points. |
 | M2 | `regret_oracle93 = 0.93·t − cum_reward`, `regret_perfect = t − cum_reward`. | Paper (93% offline oracle), plus the perfect-oracle variant. |
-| M3 | Final accuracy is the mean reward over the last 100k steps. Rolling accuracy uses a 10k window. Both use fewer steps early in a run. | CLAUDE.md. |
+| M3 | Final accuracy is the mean reward over the last 100k steps. Rolling accuracy uses a 10k window. Both use fewer steps early in a run. | Project spec. |
 | M4 | Drift recovery time is the number of steps after a drift until the trailing 10k-step accuracy is ≥ (accuracy over the 10k steps before the drift) − 0.02. Only windows lying entirely after the drift count, so the minimum is 10k. It is NaN if accuracy hasn't recovered by the next drift or the end of the run. | Without the full-window rule, a window straddling the drift would count as "recovered" immediately. |
 
 ## Algorithms
@@ -38,17 +38,17 @@ Do not change these silently; flag any change in the commit message and here.
 |---|---|---|
 | A1 | No bias terms by default (`bias: false`). | The paper counts N = dim(X)·C + C connections per network. One-hot input groups always contain a 1, so the first layer still has an implicit bias. |
 | A2 | The loss is 0.5·(out − r)². δ includes the sigmoid derivative out·(1 − out). | "Quadratic error function and a sigmoid activation function." |
-| A3 | Only the played arm k̃ is updated, with its step scaled by 1/P(k̃). | CLAUDE.md: use the algorithm box, not Eq. (1). |
+| A3 | Only the played arm k̃ is updated, with its step scaled by 1/P(k̃). | Project spec: use the algorithm box, not Eq. (1). |
 | A4 | When scores tie, argmax picks the lowest arm index. | Ties don't happen in practice with random init. |
 
 ### EXP3, NB2 and NB3 (`bandits/exp3.py`, `committee.py`, `nb2.py`, `nb3.py`)
 
 | # | Assumption | Rationale |
 |---|---|---|
-| C1 | When importance weighting is on, each model's step uses **its own** ε-greedy probability P_m(k̃) of the played arm (`iw_prob: model`). The ablation `iw_prob: mixture` uses the committee's probability of k̃ for all models. | CLAUDE.md ambiguity 1. |
+| C1 | When importance weighting is on, each model's step uses **its own** ε-greedy probability P_m(k̃) of the played arm (`iw_prob: model`). The ablation `iw_prob: mixture` uses the committee's probability of k̃ for all models. | Project spec, ambiguity 1. |
 | C2 | The 15 models are `itertools.product(hidden, lr)`: model 0 is (C=1, λ=0.01), model 1 is (C=1, λ=0.1), …, model 14 is (C=100, λ=1). | Fixed order, so the logged `exp3_w_i` columns can be interpreted. |
 | C3 | NB2: the sampled model picks the arm with its own ε-greedy rule (γ = 0.005). EXP3 is updated for that model with the bandit reward. | Algorithm 2. |
-| C4 | NB3: one model is drawn per arm from that arm's EXP3. ε-greedy runs over the resulting scores. **Only the played arm's EXP3** is updated, for the model sampled for that arm. The other arms' EXP3s get no feedback. | Algorithm 3 says "update each EXP3", but only the played arm's sampled model affected an observed reward. This matches CLAUDE.md. |
+| C4 | NB3: one model is drawn per arm from that arm's EXP3. ε-greedy runs over the resulting scores. **Only the played arm's EXP3** is updated, for the model sampled for that arm. The other arms' EXP3s get no feedback. | Algorithm 3 says "update each EXP3", but only the played arm's sampled model affected an observed reward. This matches the project spec. |
 | C5 | The `prob` returned by `select()` is the true marginal probability of the arm for NB2 (Σ_m P(m)·P_m(k)). For NB3 it is P(arm \| sampled models). It only matters for `iw_prob: mixture`. | NB3's marginal over 15^7 model draws is too expensive to compute exactly. |
 | C6 | EXP3 runs in log-space and is re-centred after every update. The logged `exp3_w_*` values are normalized weights w/Σw, row-major (arm, model) for NB3. | Avoids overflow. |
 | C7 | One RNG per run drives both weight init and all sampling, seeded from `SeedSequence(seed)`, separately from the stream-offset RNG. | Determinism. |
@@ -81,7 +81,7 @@ the next 20k contexts with frozen weights):
 |---|---|---|
 | L1 | LinUCB and linear TS use **disjoint** per-arm ridge models, with A = I prior, on the same 94 binary features. A⁻¹ is updated by Sherman–Morrison and re-inverted exactly every 50k updates per arm. | Li et al. (2010), Alg. 1. A test checks SM against the exact inverse. |
 | L2 | LinUCB α = 1 + √(ln(2/δ)/2) with δ = 0.05, so **α = 2.358**. | The formula from Li et al. (2010). The Allesiardo paper gives no value. |
-| L3 | **Deviation:** linear TS uses **v = 0.5**, not the theoretical v = R√(24/ε·d·ln(1/δ)) = 315 (R=1, d=94, ε=1/ln T, δ=0.05). With v = 315, 200k steps reach 14.6%, i.e. random play. v = 0.5 = R, because [0,1] rewards are ½-sub-Gaussian; the analysis's inflation factor is dropped. It was not tuned on this data. At 200k steps, v ∈ {0.25, 1} gives 71.6% / 70.8%, so results are insensitive. `v: theory` is still available. | CLAUDE.md asks for standard values from the original paper, but that paper's theoretical v cannot work here. |
+| L3 | **Deviation:** linear TS uses **v = 0.5**, not the theoretical v = R√(24/ε·d·ln(1/δ)) = 315 (R=1, d=94, ε=1/ln T, δ=0.05). With v = 315, 200k steps reach 14.6%, i.e. random play. v = 0.5 = R, because [0,1] rewards are ½-sub-Gaussian; the analysis's inflation factor is dropped. It was not tuned on this data. At 200k steps, v ∈ {0.25, 1} gives 71.6% / 70.8%, so results are insensitive. `v: theory` is still available. | The project spec asks for standard values from the original paper, but that paper's theoretical v cannot work here. |
 | L4 | Linear TS samples x·μ̃_k ~ N(x·θ_k, v²·xᵀA_k⁻¹x) directly, one scalar per arm. | Exactly the same distribution as sampling μ̃_k and taking the dot product, and much cheaper. |
 | L5 | Banditron uses γ = 0.005. W starts at zero. Ties in argmax are broken at random, in LinUCB and linear TS too. | "γ = 0.005" in Allesiardo et al. Sec. 5 applies to all of its runs. With zero init everything ties at the start. |
 | L6 | `prob` is 1.0 for LinUCB and NaN for linear TS. Neither uses it. | Linear TS's marginal probability has no closed form. |
@@ -109,7 +109,7 @@ like a property of the specified algorithm, not a bug.
 - The literal 1/P variant (`*_iwtrue` configs) is run and reported as a faithful-reproduction
   finding.
 - Experiment 4 (IW ablation) covers true / false / clipped.
-- This deviates from CLAUDE.md's reproduction spec. Say so explicitly in the paper.
+- This deviates from the project's reproduction spec. Say so explicitly in the paper.
 
 ## NeuralBandit++ (`bandits/nbpp.py`)
 
@@ -137,7 +137,7 @@ About 45% of the committee step is dense Adam over W1.
 
 | # | Decision | Rationale |
 |---|---|---|
-| E1 | Drift runs use `env.drift_every = 500000` and the suffix `_drift`. 2.5M steps gives 4 drifts. | CLAUDE.md, ambiguity 2. |
+| E1 | Drift runs use `env.drift_every = 500000` and the suffix `_drift`. 2.5M steps gives 4 drifts. | Project spec, ambiguity 2. |
 | E2 | Runs are not duplicated across experiments. Original NB2/NB3 (exp 2) come from exp 1. The "full" model in exp 3 is exp2/nb1pp. Exp 4's baseline cells come from exps 1–2. | The configs and seeds are identical, so results are too. Saves ~10 CPU-h. |
 | E3 | Exp 3 (leave-one-out) runs on **NB1++** (C=25), not NB2++. "minus_adamw" means SGD at λ = 0.1 (the original NB1 LR), keeping L2 weight decay 0.01. | NB2++ would cost ~27 CPU-h, 4× more. Removing Adam has to restore an SGD-scale learning rate. |
 | E4 | Exp 4 (IW) is stationary only, on NB1 and NB2, original and ++, plus the `iw_prob: mixture` variant (ambiguity 1) on NB2++. | IW is about bias in learning, which is cleanest to read without drift. Adding drift or NB3 would double the cost. |

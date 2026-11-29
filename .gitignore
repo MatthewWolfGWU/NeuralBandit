@@ -11,3 +11,8 @@ results/**/_logs/
 configs/experiments/exp5b_best_single.yaml
 paper/build/
 results/*.log
+# kept locally, not part of the submission
+CLAUDE.md
+docs/DL_Project.pptx
+docs/neural_bandit.pdf
+docs/commit_map.txt

@@ -1,0 +1,13 @@
+# Optional: PyTorch cross-check backend only (bandits/torch_bank.py, scripts/compare_torch.py,
+# scripts/bench_pytorch.py). Not needed for any result in the paper. CPU build:
+#   pip install -r requirements-torch.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+# transitive (torch)
+filelock==4.2.4
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.6.1
+sympy==1.13.1
+typing_extensions==4.16.0
