@@ -9,9 +9,8 @@ three assume the reward is a linear function of the context. EXP3 \cite{auer2002
 algorithm for choosing among a fixed set of options. NeuralBandit uses it to choose among its networks.
 
 \paragraph{Neural bandits.} NeuralBandit~\cite{allesiardo2014neural} was one of the first methods to use
-neural networks for contextual bandits. Later methods such as NeuralLinear \cite{riquelme2018deep} and
-NeuralUCB \cite{zhou2020neural} focus on better exploration. We keep NeuralBandit's simple exploration and
-focus only on how the networks are trained.
+neural networks for contextual bandits. Later neural bandit methods mostly focus on better exploration. We
+keep NeuralBandit's simple exploration and focus only on how the networks are trained.
 
 \paragraph{Modern training.} The techniques we test are the Adam \cite{kingma2015adam} and AdamW
 \cite{loshchilov2019decoupled} optimizers, LayerNorm \cite{ba2016layer}, dropout
