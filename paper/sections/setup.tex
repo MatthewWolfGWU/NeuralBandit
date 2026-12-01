@@ -15,6 +15,9 @@ creates four sudden changes per run that the learner must adapt to.
 \begin{itemize}
   \item \textbf{Accuracy}: the fraction of correct choices in the last 100{,}000 steps.
   \item \textbf{Regret}: $0.93\,t$ minus the total reward, as in the original paper. Lower is better.
+  \item \textbf{Recovery time} (drift only): after a label change, the number of steps until accuracy
+    over the last 10{,}000 steps is back within 2 points of its level just before the change. If that
+    does not happen before the next change, the change counts as \emph{not recovered}.
 \end{itemize}
 Each result is the mean $\pm$ standard deviation over 10 random seeds.
 

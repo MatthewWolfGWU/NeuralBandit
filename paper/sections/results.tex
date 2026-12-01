@@ -89,6 +89,29 @@ decay, dropout or GELU lowers accuracy under drift on average, but these results
 LayerNorm makes almost no difference in either setting. So for H2, the evidence for weight decay is weak and
 there is none for LayerNorm.
 
+\subsection{Recovery after a label change (H2)}
+\label{sec:res-recovery}
+\begin{table}[t]
+  \caption{Recovery time after a label change, in thousands of steps (mean $\pm$ std over the changes
+  that recovered), and how many of the 40 changes (4 per run $\times$ 10 seeds) recovered at all.}
+  \label{tab:recovery}
+  \resizebox{0.8\columnwidth}{!}{\gentable{tab_drift_recovery}}
+\end{table}
+Table~\ref{tab:recovery} measures recovery directly. The linear methods recover slowly and often not at
+all: LinUCB needs \num{recoveryExponeLinucb}k steps and recovers from \num{recoveredExponeLinucb} changes,
+and linear Thompson sampling recovers from only \num{recoveredExponeLints}. The Banditron is the fastest
+(\num{recoveryExponeBanditron}k), partly because its accuracy is low to begin with, so there is less to
+win back.
+
+Full \NBpp recovers more slowly than the originals: NB1 needs \num{recoveryExptwoNbone}k steps and NB1++
+needs \num{recoveryExptwoNbonepp}k. Without the schedule, the picture flips. NB2++ without the schedule
+recovers in \num{recoveryExptwobNbtwoppnosched}k steps and recovers from every change
+(\num{recoveredExptwobNbtwoppnosched}). In the leave-one-out runs, removing the schedule is the only
+change that makes NB1++ recover from all 40 changes. Removing LayerNorm (\num{recoveryExpthreeMinuslayernorm}k)
+or weight decay (\num{recoveryExpthreeMinusweightdecay}k) leaves recovery about as slow as full NB1++.
+This matches Section~\ref{sec:res-loo}: we find no sign that these two techniques help the networks adapt,
+which is what H2 predicted.
+
 \subsection{Importance weighting}
 \label{sec:res-iw}
 \begin{table}[t]
