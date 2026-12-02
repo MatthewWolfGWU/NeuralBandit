@@ -19,7 +19,7 @@
 \end{table}
 Table~\ref{tab:repro} and Figure~\ref{fig:repro} show that our reproduction matches the original paper. NB2
 is the best method in both settings. On stationary data it reaches \num{accNbtwoStationary}\% accuracy,
-which is \num{accDiffPaperNbtwo} points above the 76\% in the original paper. NB3, LinUCB, linear Thompson
+compared with 76\% in the original paper (\num{accDiffPaperNbtwo} points). NB3, LinUCB, linear Thompson
 sampling and the Banditron are all close to their published numbers.
 
 NB2 does better than reported because we turned off importance weighting (Section~\ref{sec:iw}). With the
@@ -54,8 +54,8 @@ slowly after each change.
   \label{fig:pp}
 \end{figure*}
 \paragraph{Full \NBpp does not help on stationary data (H1).} In the ``Orig.'' and ``++'' columns of
-Table~\ref{tab:nosched}, turning on every modern technique \emph{lowers} accuracy for all three methods:
-by \num{dAccPPNboneStationary} points for NB1, \num{dAccPPNbtwoStationary} for NB2 and
+Table~\ref{tab:nosched}, turning on every modern technique \emph{lowers} accuracy for all three methods.
+The change is \num{dAccPPNboneStationary} points for NB1, \num{dAccPPNbtwoStationary} for NB2 and
 \num{dAccPPNbthreeStationary} for NB3. Plain SGD already works well on this problem. The top row of Figure~\ref{fig:pp} shows the
 same result as regret over time.
 
@@ -65,8 +65,8 @@ each label change, the full \NBpp models (solid lines) recover more and more slo
 shrinking the step size, so by the last change it is about 14 times smaller than at the start, and the
 networks can no longer adapt quickly.
 
-When we remove only the schedule (dotted lines), the picture changes. Every \NBpp model recovers after
-every label change, and the committees beat the originals under drift. NB2++ without the schedule reaches
+When we remove only the schedule (dotted lines), the picture changes. The \NBpp models keep recovering
+after each label change, and the committees beat the originals under drift. NB2++ without the schedule reaches
 \num{accNoSchedNbtwoDrift}\% against \num{accNbtwoDrift}\% for the original NB2, with lower regret on
 \num{winsNoSchedNbtwoDrift} seeds. NB3++ reaches \num{accNoSchedNbthreeDrift}\% against
 \num{accNbthreeDrift}\%. On average, NB2 needs \num{recoveryExponeNbtwo}k steps to recover from a label
@@ -83,8 +83,8 @@ however, the original NB2 is still the most accurate model.
   \label{fig:loo}
 \end{figure}
 Figure~\ref{fig:loo} removes one technique at a time from NB1++. Removing the schedule helps the most under
-drift (\num{dAccLooMinusscheduleDrift} points). Replacing AdamW with SGD costs
-\num{dAccLooMinusadamwStationary} points on stationary data, so Adam does help NB1++ there. Removing weight
+drift (\num{dAccLooMinusscheduleDrift} points). Replacing AdamW with SGD changes
+accuracy by \num{dAccLooMinusadamwStationary} points on stationary data, so Adam does help NB1++ there. Removing weight
 decay, dropout or GELU lowers accuracy under drift on average, but these results vary a lot between seeds.
 LayerNorm makes almost no difference in either setting. So for H2, the evidence for weight decay is weak and
 there is none for LayerNorm.
